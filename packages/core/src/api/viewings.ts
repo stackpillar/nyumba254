@@ -2,14 +2,11 @@
  * Viewings API
  */
 
-import { getBrowserClient, getServiceClient } from '../lib/supabase';
+import { getBrowserClient } from '../lib/supabase';
 import type { Database } from '../types';
 
-type ViewingRequest = Database['public']['Tables']['viewing_requests']['Row'];
+export type ViewingRequest = Database['public']['Tables']['viewing_requests']['Row'];
 
-/**
- * Create a viewing request
- */
 export async function createViewingRequest(request: {
   listing_id: string;
   buyer_name: string;
@@ -22,7 +19,7 @@ export async function createViewingRequest(request: {
   const client = getBrowserClient();
   const user = await client.auth.getUser();
 
-  const { data, error } = await client
+  const { data, error } = await (client as any)
     .from('viewing_requests')
     .insert({
       listing_id: request.listing_id,
@@ -39,85 +36,59 @@ export async function createViewingRequest(request: {
     .select()
     .single();
 
-  if (error) {
-    throw new Error(`Failed to create viewing request: ${error.message}`);
-  }
+  if (error) throw new Error(`Failed to create viewing request: ${error.message}`);
 
   return data;
 }
 
-/**
- * Get viewing requests for a listing (seller view)
- */
 export async function getViewingRequestsForListing(listingId: string): Promise<ViewingRequest[]> {
   const client = getBrowserClient();
 
-  const { data, error } = await client
+  const { data, error } = await (client as any)
     .from('viewing_requests')
     .select('*')
     .eq('listing_id', listingId)
     .order('created_at', { ascending: false });
 
-  if (error) {
-    throw new Error(`Failed to load viewing requests: ${error.message}`);
-  }
+  if (error) throw new Error(`Failed to load viewing requests: ${error.message}`);
 
   return (data ?? []) as ViewingRequest[];
 }
 
-/**
- * Get viewing requests for current user (buyer view)
- */
 export async function getMyViewingRequests(): Promise<ViewingRequest[]> {
   const client = getBrowserClient();
   const user = await client.auth.getUser();
 
   if (!user.data.user) return [];
 
-  const { data, error } = await client
+  const { data, error } = await (client as any)
     .from('viewing_requests')
-    .select(`
-      *,
-      listings(title, area, category, price, price_frequency, listing_photos(url, is_cover, position))
-    `)
+    .select('*, listings(title, area, category, price, price_frequency, listing_photos(url, is_cover, position))')
     .eq('buyer_id', user.data.user.id)
     .order('created_at', { ascending: false });
 
-  if (error) {
-    throw new Error(`Failed to load my viewing requests: ${error.message}`);
-  }
+  if (error) throw new Error(`Failed to load my viewing requests: ${error.message}`);
 
   return (data ?? []) as ViewingRequest[];
 }
 
-/**
- * Get viewing requests for seller's listings
- */
 export async function getSellerViewingRequests(): Promise<ViewingRequest[]> {
   const client = getBrowserClient();
   const user = await client.auth.getUser();
 
   if (!user.data.user) return [];
 
-  const { data, error } = await client
+  const { data, error } = await (client as any)
     .from('viewing_requests')
-    .select(`
-      *,
-      listings!inner(title, area, seller_id)
-    `)
+    .select('*, listings!inner(title, area, seller_id)')
     .eq('listings.seller_id', user.data.user.id)
     .order('created_at', { ascending: false });
 
-  if (error) {
-    throw new Error(`Failed to load seller viewing requests: ${error.message}`);
-  }
+  if (error) throw new Error(`Failed to load seller viewing requests: ${error.message}`);
 
   return (data ?? []) as ViewingRequest[];
 }
 
-/**
- * Update viewing request status
- */
 export async function updateViewingStatus(
   viewingId: string,
   status: 'pending' | 'confirmed' | 'completed' | 'cancelled' | 'no_show',
@@ -125,28 +96,23 @@ export async function updateViewingStatus(
 ): Promise<ViewingRequest | null> {
   const client = getBrowserClient();
 
-  const updates: Partial<ViewingRequest> = { status, updated_at: new Date().toISOString() };
+  const updates: any = { status, updated_at: new Date().toISOString() };
   if (notes) updates.notes = notes;
   if (status === 'confirmed') updates.confirmed_at = new Date().toISOString();
   if (status === 'completed') updates.completed_at = new Date().toISOString();
 
-  const { data, error } = await client
+  const { data, error } = await (client as any)
     .from('viewing_requests')
     .update(updates)
     .eq('id', viewingId)
     .select()
     .single();
 
-  if (error) {
-    throw new Error(`Failed to update viewing status: ${error.message}`);
-  }
+  if (error) throw new Error(`Failed to update viewing status: ${error.message}`);
 
   return data;
 }
 
-/**
- * Confirm viewing with fee
- */
 export async function confirmViewingWithFee(
   viewingId: string,
   confirmedDate: string,
@@ -154,7 +120,7 @@ export async function confirmViewingWithFee(
 ): Promise<ViewingRequest | null> {
   const client = getBrowserClient();
 
-  const { data, error } = await client
+  const { data, error } = await (client as any)
     .from('viewing_requests')
     .update({
       status: 'confirmed',
@@ -167,16 +133,11 @@ export async function confirmViewingWithFee(
     .select()
     .single();
 
-  if (error) {
-    throw new Error(`Failed to confirm viewing: ${error.message}`);
-  }
+  if (error) throw new Error(`Failed to confirm viewing: ${error.message}`);
 
   return data;
 }
 
-/**
- * Subscribe to viewing request changes (real-time)
- */
 export function subscribeToViewingRequests(
   listingId: string,
   callback: (viewing: ViewingRequest) => void
@@ -193,7 +154,7 @@ export function subscribeToViewingRequests(
         table: 'viewing_requests',
         filter: `listing_id=eq.${listingId}`,
       },
-      (payload) => {
+      (payload: any) => {
         callback(payload.new as ViewingRequest);
       }
     )
@@ -206,9 +167,6 @@ export function subscribeToViewingRequests(
   };
 }
 
-/**
- * Get viewing statistics for seller
- */
 export async function getViewingStats(): Promise<{
   total: number;
   pending: number;
@@ -223,7 +181,7 @@ export async function getViewingStats(): Promise<{
     return { total: 0, pending: 0, confirmed: 0, completed: 0, cancelled: 0 };
   }
 
-  const { data, error } = await client
+  const { data, error } = await (client as any)
     .from('viewing_requests')
     .select('status', { count: 'exact' })
     .eq('listings.seller_id', user.data.user.id);
@@ -240,7 +198,7 @@ export async function getViewingStats(): Promise<{
     cancelled: 0,
   };
 
-  data?.forEach(v => {
+  data?.forEach((v: any) => {
     if (v.status in counts) {
       counts[v.status as keyof typeof counts]++;
     }

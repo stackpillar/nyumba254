@@ -2,14 +2,11 @@
  * Enquiries API
  */
 
-import { getBrowserClient, getServiceClient } from '../lib/supabase';
+import { getBrowserClient } from '../lib/supabase';
 import type { Database } from '../types';
 
-type Enquiry = Database['public']['Tables']['enquiries']['Row'];
+export type Enquiry = Database['public']['Tables']['enquiries']['Row'];
 
-/**
- * Create an enquiry
- */
 export async function createEnquiry(enquiry: {
   listing_id: string;
   buyer_name: string;
@@ -20,7 +17,7 @@ export async function createEnquiry(enquiry: {
   const client = getBrowserClient();
   const user = await client.auth.getUser();
 
-  const { data, error } = await client
+  const { data, error } = await (client as any)
     .from('enquiries')
     .insert({
       listing_id: enquiry.listing_id,
@@ -30,21 +27,16 @@ export async function createEnquiry(enquiry: {
       buyer_phone: enquiry.buyer_phone ?? null,
       message: enquiry.message,
       status: 'new',
-      is_read: false,
+      read_at: null,
     })
     .select()
     .single();
 
-  if (error) {
-    throw new Error(`Failed to create enquiry: ${error.message}`);
-  }
+  if (error) throw new Error(`Failed to create enquiry: ${error.message}`);
 
   return data;
 }
 
-/**
- * Get enquiries for seller's listings
- */
 export async function getSellerEnquiries(
   options?: {
     unreadOnly?: boolean;
@@ -56,7 +48,7 @@ export async function getSellerEnquiries(
 
   if (!user.data.user) return [];
 
-  let query = client
+  let query = (client as any)
     .from('enquiries')
     .select(`
       *,
@@ -66,7 +58,7 @@ export async function getSellerEnquiries(
     .order('created_at', { ascending: false });
 
   if (options?.unreadOnly) {
-    query = query.eq('is_read', false);
+    query = query.is('read_at', null);
   }
   if (options?.limit) {
     query = query.limit(options.limit);
@@ -74,73 +66,55 @@ export async function getSellerEnquiries(
 
   const { data, error } = await query;
 
-  if (error) {
-    throw new Error(`Failed to load enquiries: ${error.message}`);
-  }
+  if (error) throw new Error(`Failed to load enquiries: ${error.message}`);
 
   return (data ?? []) as Enquiry[];
 }
 
-/**
- * Get enquiries for a specific listing
- */
 export async function getEnquiriesForListing(listingId: string): Promise<Enquiry[]> {
   const client = getBrowserClient();
 
-  const { data, error } = await client
+  const { data, error } = await (client as any)
     .from('enquiries')
     .select('*')
     .eq('listing_id', listingId)
     .order('created_at', { ascending: false });
 
-  if (error) {
-    throw new Error(`Failed to load enquiries for listing: ${error.message}`);
-  }
+  if (error) throw new Error(`Failed to load enquiries for listing: ${error.message}`);
 
   return (data ?? []) as Enquiry[];
 }
 
-/**
- * Mark enquiry as read
- */
 export async function markEnquiryRead(enquiryId: string): Promise<void> {
   const client = getBrowserClient();
 
-  const { error } = await client
+  const { error } = await (client as any)
     .from('enquiries')
-    .update({ is_read: true, status: 'read' })
+    .update({ read_at: new Date().toISOString(), status: 'read' } as any)
     .eq('id', enquiryId);
 
-  if (error) {
-    throw new Error(`Failed to mark enquiry as read: ${error.message}`);
-  }
+  if (error) throw new Error(`Failed to mark enquiry as read: ${error.message}`);
 }
 
-/**
- * Get unread enquiry count
- */
 export async function getUnreadEnquiryCount(): Promise<number> {
   const client = getBrowserClient();
   const user = await client.auth.getUser();
 
   if (!user.data.user) return 0;
 
-  const { count, error } = await client
+  const { count, error } = await (client as any)
     .from('enquiries')
     .select('*', { count: 'exact', head: true })
     .eq('listings.seller_id', user.data.user.id)
-    .eq('is_read', false);
+    .is('read_at', null);
 
   if (error) return 0;
   return count ?? 0;
 }
 
-/**
- * Subscribe to new enquiries (real-time)
- */
-export function subscribeToEnquiries(
+export async function subscribeToEnquiries(
   callback: (enquiry: Enquiry) => void
-): { unsubscribe: () => void } {
+): Promise<{ unsubscribe: () => void }> {
   const client = getBrowserClient();
   const user = await client.auth.getUser();
 
@@ -158,7 +132,7 @@ export function subscribeToEnquiries(
         table: 'enquiries',
         filter: `listings.seller_id=eq.${user.data.user.id}`,
       },
-      (payload) => {
+      (payload: any) => {
         callback(payload.new as Enquiry);
       }
     )

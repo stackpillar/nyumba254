@@ -19,18 +19,20 @@
     "db:types": "supabase gen types typescript --project-id vliuuloyfhyxcsuchpss --schema public > src/types/database.ts"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.44.0",
     "@nyumba254/design-system": "workspace:*",
+    "@supabase/supabase-js": "^2.44.0",
     "clsx": "^2.1.0",
     "date-fns": "^3.6.0",
     "zod": "^3.23.0"
   },
   "devDependencies": {
-    "@nyumba254/tsconfig": "workspace:*",
     "@nyumba254/eslint-config": "workspace:*",
-    "typescript": "^5.5.0",
+    "@nyumba254/tsconfig": "workspace:*",
+    "@tanstack/react-query": "^5.108.4",
+    "@types/node": "^20.14.0",
     "@types/react": "^18.3.0",
-    "react": "^18.3.0"
+    "react": "^18.3.0",
+    "typescript": "^5.5.0"
   },
   "peerDependencies": {
     "react": "^18.3.0"

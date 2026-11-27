@@ -15,11 +15,12 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@nyumba254/tailwind-config": "workspace:*"
+    "@nyumba254/tailwind-config": "workspace:*",
+    "clsx": "^2.1.1"
   },
   "devDependencies": {
-    "@nyumba254/tsconfig": "workspace:*",
     "@nyumba254/eslint-config": "workspace:*",
+    "@nyumba254/tsconfig": "workspace:*",
     "typescript": "^5.5.0"
   }
 }

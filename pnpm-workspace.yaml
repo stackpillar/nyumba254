@@ -1,9 +1,9 @@
 packages:
   - apps/*
   - packages/*
+  - packages/config/*
 
-# Only allow workspace protocol for internal dependencies
 onlyBuiltDependencies:
   - sharp
-  - @parcel/watcher
+  - "@parcel/watcher"
   - esbuild

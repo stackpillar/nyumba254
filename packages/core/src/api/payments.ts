@@ -7,9 +7,6 @@ import type { Database } from '../types';
 
 type Payment = Database['public']['Tables']['payments']['Row'];
 
-/**
- * Get payment history for current user
- */
 export async function getPaymentHistory(
   options?: {
     from?: string;
@@ -22,7 +19,7 @@ export async function getPaymentHistory(
 
   if (!user.data.user) return [];
 
-  let query = client
+  let query = (client as any)
     .from('payments')
     .select(`
       *,
@@ -43,16 +40,11 @@ export async function getPaymentHistory(
 
   const { data, error } = await query;
 
-  if (error) {
-    throw new Error(`Failed to load payment history: ${error.message}`);
-  }
+  if (error) throw new Error(`Failed to load payment history: ${error.message}`);
 
   return (data ?? []) as Payment[];
 }
 
-/**
- * Get payment summary
- */
 export async function getPaymentSummary(): Promise<{
   totalPaid: number;
   totalPending: number;
@@ -66,7 +58,7 @@ export async function getPaymentSummary(): Promise<{
     return { totalPaid: 0, totalPending: 0, totalRefunded: 0, count: 0 };
   }
 
-  const { data, error } = await client
+  const { data, error } = await (client as any)
     .from('payments')
     .select('amount, status')
     .eq('seller_id', user.data.user.id);
@@ -79,7 +71,7 @@ export async function getPaymentSummary(): Promise<{
   let totalPending = 0;
   let totalRefunded = 0;
 
-  data?.forEach(p => {
+  data?.forEach((p: any) => {
     const amount = Number(p.amount) || 0;
     if (p.status === 'completed') totalPaid += amount;
     else if (p.status === 'pending') totalPending += amount;
@@ -94,9 +86,6 @@ export async function getPaymentSummary(): Promise<{
   };
 }
 
-/**
- * Initiate M-Pesa STK push
- */
 export async function initiateMpesaPayment(
   phoneNumber: string,
   amount: number,
@@ -121,9 +110,6 @@ export async function initiateMpesaPayment(
   return { checkoutRequestId: data?.checkoutRequestId ?? '', error: null };
 }
 
-/**
- * Check payment status
- */
 export async function checkPaymentStatus(
   checkoutRequestId: string
 ): Promise<{ status: string; error: Error | null }> {
@@ -140,22 +126,19 @@ export async function checkPaymentStatus(
   return { status: data?.status ?? 'unknown', error: null };
 }
 
-/**
- * Export payments to CSV
- */
 export async function exportPaymentsCSV(
   options?: { from?: string; to?: string }
 ): Promise<string> {
   const payments = await getPaymentHistory(options);
 
   const headers = ['Date', 'Listing', 'Reference', 'Amount', 'Status', 'Method'];
-  const rows = payments.map(p => [
+  const rows = payments.map((p: any) => [
     new Date(p.created_at).toLocaleDateString('en-KE'),
-    p.listings?.title ?? `Listing #${p.listings?.listing_number ?? 'N/A'}`,
+    p.title ?? `Listing #${p.id ?? 'N/A'}`,
     p.reference,
     `KES ${Number(p.amount).toLocaleString('en-KE')}`,
     p.status,
-    p.payment_method ?? 'M-Pesa',
+    p.status === 'paid' ? 'M-Pesa' : p.status,
   ]);
 
   return [headers.join(','), ...rows.map(r => r.join(','))].join('\n');

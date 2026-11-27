@@ -3,13 +3,13 @@
  * Single source for creating Supabase clients across all environments
  */
 
-import { createClient, type SupabaseClient, type SupabaseClientOptions } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '../types/database';
 
 // Environment validation
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? process.env.SUPABASE_URL ?? 'https://vliuuloyfhyxcsuchpss.supabase.co';
-const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? process.env.SUPABASE_ANON_KEY;
-const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const SUPABASE_URL = process.env['NEXT_PUBLIC_SUPABASE_URL'] ?? process.env['SUPABASE_URL'] ?? 'https://vliuuloyfhyxcsuchpss.supabase.co';
+const SUPABASE_ANON_KEY = process.env['NEXT_PUBLIC_SUPABASE_ANON_KEY'] ?? process.env['SUPABASE_ANON_KEY'];
+const SUPABASE_SERVICE_ROLE_KEY = process.env['SUPABASE_SERVICE_ROLE_KEY'];
 
 if (!SUPABASE_URL) {
   throw new Error('Missing SUPABASE_URL environment variable');
@@ -22,24 +22,6 @@ if (!SUPABASE_ANON_KEY) {
 if (!SUPABASE_SERVICE_ROLE_KEY) {
   console.warn('Missing SUPABASE_SERVICE_ROLE_KEY - admin operations will not work');
 }
-
-// Default options for all clients
-const defaultOptions: SupabaseClientOptions<Database> = {
-  auth: {
-    autoRefreshToken: true,
-    persistSession: true,
-    detectSessionInUrl: true,
-    flowType: 'pkce',
-  },
-  global: {
-    headers: {
-      'X-Client-Info': 'nyumba254-core',
-    },
-  },
-  db: {
-    schema: 'public',
-  },
-};
 
 // Singleton instances
 let browserClient: SupabaseClient<Database> | null = null;
@@ -57,11 +39,19 @@ export function getBrowserClient(): SupabaseClient<Database> {
 
   if (!browserClient) {
     browserClient = createClient<Database>(SUPABASE_URL, SUPABASE_ANON_KEY ?? '', {
-      ...defaultOptions,
       auth: {
-        ...defaultOptions.auth,
-        storage: typeof window !== 'undefined' ? window.localStorage : undefined,
-        storageKey: 'nyumba254-auth',
+        autoRefreshToken: true,
+        persistSession: true,
+        detectSessionInUrl: true,
+        flowType: 'pkce',
+      },
+      global: {
+        headers: {
+          'X-Client-Info': 'nyumba254-core',
+        },
+      },
+      db: {
+        schema: 'public',
       },
     });
   }
@@ -77,21 +67,22 @@ export function getServerClient(
   cookieStore?: { get: (name: string) => { value: string } | undefined; set: (name: string, value: string, options?: unknown) => void }
 ): SupabaseClient<Database> {
   if (!serverClient) {
-    const options: SupabaseClientOptions<Database> = {
-      ...defaultOptions,
+    serverClient = createClient<Database>(SUPABASE_URL, SUPABASE_ANON_KEY ?? '', {
       auth: {
-        ...defaultOptions.auth,
-        storage: cookieStore
-          ? {
-              getItem: (key: string) => cookieStore.get(key)?.value ?? null,
-              setItem: (key: string, value: string) => cookieStore.set(key, value, { httpOnly: true, secure: true, sameSite: 'lax', path: '/' }),
-              removeItem: (key: string) => cookieStore.set(key, '', { httpOnly: true, secure: true, sameSite: 'lax', path: '/', maxAge: 0 }),
-            }
-          : undefined,
+        autoRefreshToken: true,
+        persistSession: true,
+        detectSessionInUrl: true,
+        flowType: 'pkce',
       },
-    };
-
-    serverClient = createClient<Database>(SUPABASE_URL, SUPABASE_ANON_KEY ?? '', options);
+      global: {
+        headers: {
+          'X-Client-Info': 'nyumba254-core',
+        },
+      },
+      db: {
+        schema: 'public',
+      },
+    });
   }
 
   return serverClient;
@@ -108,10 +99,17 @@ export function getServiceClient(): SupabaseClient<Database> {
 
   if (!serviceClient) {
     serviceClient = createClient<Database>(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
-      ...defaultOptions,
       auth: {
         autoRefreshToken: false,
         persistSession: false,
+      },
+      global: {
+        headers: {
+          'X-Client-Info': 'nyumba254-core',
+        },
+      },
+      db: {
+        schema: 'public',
       },
     });
   }
@@ -122,13 +120,24 @@ export function getServiceClient(): SupabaseClient<Database> {
 /**
  * Create a new client with custom options (for testing or special cases)
  */
-export function createSupabaseClient(
-  options?: SupabaseClientOptions<Database>
-): SupabaseClient<Database> {
+export function createSupabaseClient(options?: Record<string, unknown>): SupabaseClient<Database> {
   return createClient<Database>(SUPABASE_URL, SUPABASE_ANON_KEY ?? '', {
-    ...defaultOptions,
+    auth: {
+      autoRefreshToken: true,
+      persistSession: true,
+      detectSessionInUrl: true,
+      flowType: 'pkce',
+    },
+    global: {
+      headers: {
+        'X-Client-Info': 'nyumba254-core',
+      },
+    },
+    db: {
+      schema: 'public',
+    },
     ...options,
-  });
+  } as any);
 }
 
 /**
@@ -136,7 +145,6 @@ export function createSupabaseClient(
  */
 export function createUserClient(accessToken: string): SupabaseClient<Database> {
   return createClient<Database>(SUPABASE_URL, SUPABASE_ANON_KEY ?? '', {
-    ...defaultOptions,
     global: {
       headers: {
         Authorization: `Bearer ${accessToken}`,
@@ -160,7 +168,7 @@ export function resetClients(): void {
 export async function getSession(): Promise<{ access_token: string; refresh_token: string; expires_at: number; user: unknown } | null> {
   const client = getBrowserClient();
   const { data } = await client.auth.getSession();
-  return data.session;
+  return data.session as { access_token: string; refresh_token: string; expires_at: number; user: unknown } | null;
 }
 
 /**
@@ -187,7 +195,7 @@ export function onAuthStateChange(
   callback: (event: string, session: { access_token: string; refresh_token: string; expires_at: number; user: unknown } | null) => void
 ): { data: { subscription: { unsubscribe: () => void } } } {
   const client = getBrowserClient();
-  return client.auth.onAuthStateChange(callback);
+  return client.auth.onAuthStateChange(callback as any);
 }
 
 // Export types

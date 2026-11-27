@@ -74,11 +74,18 @@ export function useSendMessage() {
       const optimisticMessage: Message = {
         id: `temp-${Date.now()}`,
         listing_id: sessionId,
-        sender_id: 'current-user',
+        sender: 'current-user',
         content,
-        message_type: 'text',
-        is_read: false,
         created_at: new Date().toISOString(),
+        read_at: null,
+        admin_read_at: null,
+        buyer_id: null,
+        buyer_name: null,
+        buyer_phone: null,
+        buyer_token: null,
+        is_ai_reply: null,
+        notified_at: null,
+        sent_by_admin_id: null,
       };
 
       queryClient.setQueryData<Message[]>(MESSAGE_KEYS.messages(sessionId), (old) =>

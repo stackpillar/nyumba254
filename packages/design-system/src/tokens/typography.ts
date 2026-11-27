@@ -3,6 +3,88 @@
  * Unified type scale for web and mobile
  */
 
+// Define fontSize first to avoid circular reference
+const fontSize = {
+  'display-xl': {
+    size: 'clamp(48px, 6vw, 72px)',
+    lineHeight: '1.1',
+    letterSpacing: '-0.02em',
+    weight: 700,
+  },
+  'display-lg': {
+    size: 'clamp(36px, 5vw, 56px)',
+    lineHeight: '1.15',
+    letterSpacing: '-0.01em',
+    weight: 700,
+  },
+  'display-md': {
+    size: 'clamp(28px, 4vw, 42px)',
+    lineHeight: '1.2',
+    letterSpacing: '0',
+    weight: 700,
+  },
+  'display-sm': {
+    size: 'clamp(22px, 3vw, 32px)',
+    lineHeight: '1.25',
+    letterSpacing: '0',
+    weight: 600,
+  },
+  'heading-lg': {
+    size: 'clamp(20px, 2.5vw, 26px)',
+    lineHeight: '1.3',
+    letterSpacing: '0',
+    weight: 600,
+  },
+  'heading-md': {
+    size: 'clamp(18px, 2vw, 22px)',
+    lineHeight: '1.35',
+    letterSpacing: '0',
+    weight: 600,
+  },
+  'heading-sm': {
+    size: 'clamp(16px, 1.5vw, 18px)',
+    lineHeight: '1.4',
+    letterSpacing: '0',
+    weight: 600,
+  },
+  'body-lg': {
+    size: '16px',
+    lineHeight: '1.6',
+    letterSpacing: '0',
+    weight: 400,
+  },
+  'body-md': {
+    size: '15px',
+    lineHeight: '1.6',
+    letterSpacing: '0',
+    weight: 400,
+  },
+  'body-sm': {
+    size: '14px',
+    lineHeight: '1.55',
+    letterSpacing: '0',
+    weight: 400,
+  },
+  'caption': {
+    size: '13px',
+    lineHeight: '1.5',
+    letterSpacing: '0',
+    weight: 400,
+  },
+  'caption-sm': {
+    size: '12px',
+    lineHeight: '1.45',
+    letterSpacing: '0',
+    weight: 400,
+  },
+  'micro': {
+    size: '11px',
+    lineHeight: '1.4',
+    letterSpacing: '0',
+    weight: 400,
+  },
+};
+
 export const typography = {
   fontFamily: {
     sans: {
@@ -40,86 +122,7 @@ export const typography = {
   },
 
   // Fluid type scale using clamp()
-  fontSize: {
-    'display-xl': {
-      size: 'clamp(48px, 6vw, 72px)',
-      lineHeight: '1.1',
-      letterSpacing: '-0.02em',
-      weight: 700,
-    },
-    'display-lg': {
-      size: 'clamp(36px, 5vw, 56px)',
-      lineHeight: '1.15',
-      letterSpacing: '-0.01em',
-      weight: 700,
-    },
-    'display-md': {
-      size: 'clamp(28px, 4vw, 42px)',
-      lineHeight: '1.2',
-      letterSpacing: '0',
-      weight: 700,
-    },
-    'display-sm': {
-      size: 'clamp(22px, 3vw, 32px)',
-      lineHeight: '1.25',
-      letterSpacing: '0',
-      weight: 600,
-    },
-    'heading-lg': {
-      size: 'clamp(20px, 2.5vw, 26px)',
-      lineHeight: '1.3',
-      letterSpacing: '0',
-      weight: 600,
-    },
-    'heading-md': {
-      size: 'clamp(18px, 2vw, 22px)',
-      lineHeight: '1.35',
-      letterSpacing: '0',
-      weight: 600,
-    },
-    'heading-sm': {
-      size: 'clamp(16px, 1.5vw, 18px)',
-      lineHeight: '1.4',
-      letterSpacing: '0',
-      weight: 600,
-    },
-    'body-lg': {
-      size: '16px',
-      lineHeight: '1.6',
-      letterSpacing: '0',
-      weight: 400,
-    },
-    'body-md': {
-      size: '15px',
-      lineHeight: '1.6',
-      letterSpacing: '0',
-      weight: 400,
-    },
-    'body-sm': {
-      size: '14px',
-      lineHeight: '1.55',
-      letterSpacing: '0',
-      weight: 400,
-    },
-    'caption': {
-      size: '13px',
-      lineHeight: '1.5',
-      letterSpacing: '0',
-      weight: 400,
-    },
-    'caption-sm': {
-      size: '12px',
-      lineHeight: '1.45',
-      letterSpacing: '0',
-      weight: 400,
-    },
-    'micro': {
-      size: '11px',
-      lineHeight: '1.4',
-      letterSpacing: '0',
-      weight: 400,
-    },
-  },
+  fontSize,
 
   // Semantic text styles
   semantic: {
@@ -145,11 +148,11 @@ export const typography = {
     'overline': 'micro',
 
     // Special
-    'price-large': { ...typography.fontSize['display-md'], weight: 700 },
-    'price-medium': { ...typography.fontSize['heading-lg'], weight: 700 },
-    'price-small': { ...typography.fontSize['body-lg'], weight: 600 },
-    'stat-value': { ...typography.fontSize['display-sm'], weight: 700 },
-    'stat-label': { ...typography.fontSize['caption-sm'], weight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' },
+    'price-large': { ...fontSize['display-md'], weight: 700 },
+    'price-medium': { ...fontSize['heading-lg'], weight: 700 },
+    'price-small': { ...fontSize['body-lg'], weight: 600 },
+    'stat-value': { ...fontSize['display-sm'], weight: 700 },
+    'stat-label': { ...fontSize['caption-sm'], weight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' },
   },
 
   // Line heights

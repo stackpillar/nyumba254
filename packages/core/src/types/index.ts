@@ -2,15 +2,18 @@
  * Core Types - Public API
  */
 
-export * from './database';
+import type { Database } from './database';
 
 // Application-specific types
-export interface ListingWithRelations extends Database['public']['Tables']['listings']['Row'] {
+export type Listing = Database['public']['Tables']['listings']['Row'];
+
+export interface ListingWithRelations extends Listing {
   listing_photos?: Database['public']['Tables']['listing_photos']['Row'][];
   listing_videos?: Database['public']['Tables']['listing_videos']['Row'][];
   profiles?: Database['public']['Views']['public_account_profiles']['Row'] | null;
   public_viewing_fee?: number | null;
   viewing_fee_status?: 'loaded' | 'error';
+  [key: string]: unknown;
 }
 
 export interface EnrichedListing extends ListingWithRelations {
@@ -77,9 +80,12 @@ export interface Session {
   user: AuthUser;
 }
 
-// Re-export enums for convenience
-export type AccountType = Database['public']['Enums']['account_type'];
-export type ListingCategory = Database['public']['Enums']['listing_category'];
-export type PriceType = Database['public']['Enums']['price_type'];
-export type PriceFrequency = Database['public']['Enums']['price_frequency'];
-export type ListingStatus = Database['public']['Enums']['listing_status'];
+// Re-export type aliases from database columns
+export type AccountType = Database['public']['Tables']['profiles']['Row']['account_type'];
+export type ListingCategory = Database['public']['Tables']['listings']['Row']['category'];
+export type PriceType = Database['public']['Tables']['listings']['Row']['price_type'];
+export type PriceFrequency = Database['public']['Tables']['listings']['Row']['price_frequency'];
+export type ListingStatus = Database['public']['Tables']['listings']['Row']['status'];
+
+// Re-export database types
+export * from './database';
