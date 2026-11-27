@@ -873,7 +873,7 @@ export type Database = {
           buyer_email: string | null
           buyer_id: string | null
           buyer_name: string
-          buyer_phone: string
+          buyer_phone: string | null
           buyer_token: string | null
           created_at: string | null
           first_reply_at: string | null
@@ -887,7 +887,7 @@ export type Database = {
           buyer_email?: string | null
           buyer_id?: string | null
           buyer_name: string
-          buyer_phone: string
+          buyer_phone?: string | null
           buyer_token?: string | null
           created_at?: string | null
           first_reply_at?: string | null
@@ -901,7 +901,7 @@ export type Database = {
           buyer_email?: string | null
           buyer_id?: string | null
           buyer_name?: string
-          buyer_phone?: string
+          buyer_phone?: string | null
           buyer_token?: string | null
           created_at?: string | null
           first_reply_at?: string | null

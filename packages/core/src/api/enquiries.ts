@@ -3,32 +3,34 @@
  */
 
 import { getBrowserClient } from '../lib/supabase';
-import type { Database } from '../types';
+import type { Database } from '../types/database';
 
 export type Enquiry = Database['public']['Tables']['enquiries']['Row'];
+type EnquiryInsert = Database['public']['Tables']['enquiries']['Insert'];
+type EnquiryUpdate = Database['public']['Tables']['enquiries']['Update'];
 
 export async function createEnquiry(enquiry: {
   listing_id: string;
   buyer_name: string;
-  buyer_email?: string;
+  buyer_email: string;
   buyer_phone?: string;
   message: string;
 }): Promise<Enquiry | null> {
   const client = getBrowserClient();
   const user = await client.auth.getUser();
 
-  const { data, error } = await (client as any)
+  const insertData = {
+    listing_id: enquiry.listing_id,
+    buyer_id: user.data.user?.id ?? null,
+    buyer_name: enquiry.buyer_name,
+    buyer_email: enquiry.buyer_email,
+    buyer_phone: enquiry.buyer_phone?.trim() ? enquiry.buyer_phone.trim() : null,
+    message: enquiry.message,
+  };
+
+  const { data, error } = await client
     .from('enquiries')
-    .insert({
-      listing_id: enquiry.listing_id,
-      buyer_id: user.data.user?.id ?? null,
-      buyer_name: enquiry.buyer_name,
-      buyer_email: enquiry.buyer_email ?? null,
-      buyer_phone: enquiry.buyer_phone ?? null,
-      message: enquiry.message,
-      status: 'new',
-      read_at: null,
-    })
+    .insert(insertData)
     .select()
     .single();
 
@@ -48,7 +50,7 @@ export async function getSellerEnquiries(
 
   if (!user.data.user) return [];
 
-  let query = (client as any)
+  let query = client
     .from('enquiries')
     .select(`
       *,
@@ -68,13 +70,13 @@ export async function getSellerEnquiries(
 
   if (error) throw new Error(`Failed to load enquiries: ${error.message}`);
 
-  return (data ?? []) as Enquiry[];
+  return data ?? [];
 }
 
 export async function getEnquiriesForListing(listingId: string): Promise<Enquiry[]> {
   const client = getBrowserClient();
 
-  const { data, error } = await (client as any)
+  const { data, error } = await client
     .from('enquiries')
     .select('*')
     .eq('listing_id', listingId)
@@ -82,15 +84,15 @@ export async function getEnquiriesForListing(listingId: string): Promise<Enquiry
 
   if (error) throw new Error(`Failed to load enquiries for listing: ${error.message}`);
 
-  return (data ?? []) as Enquiry[];
+  return data ?? [];
 }
 
 export async function markEnquiryRead(enquiryId: string): Promise<void> {
   const client = getBrowserClient();
 
-  const { error } = await (client as any)
+  const { error } = await client
     .from('enquiries')
-    .update({ read_at: new Date().toISOString(), status: 'read' } as any)
+    .update({ read_at: new Date().toISOString() } satisfies EnquiryUpdate)
     .eq('id', enquiryId);
 
   if (error) throw new Error(`Failed to mark enquiry as read: ${error.message}`);
@@ -102,14 +104,14 @@ export async function getUnreadEnquiryCount(): Promise<number> {
 
   if (!user.data.user) return 0;
 
-  const { count, error } = await (client as any)
+  const { count: countVal, error } = await client
     .from('enquiries')
     .select('*', { count: 'exact', head: true })
     .eq('listings.seller_id', user.data.user.id)
     .is('read_at', null);
 
   if (error) return 0;
-  return count ?? 0;
+  return countVal ?? 0;
 }
 
 export async function subscribeToEnquiries(
@@ -132,8 +134,8 @@ export async function subscribeToEnquiries(
         table: 'enquiries',
         filter: `listings.seller_id=eq.${user.data.user.id}`,
       },
-      (payload: any) => {
-        callback(payload.new as Enquiry);
+      (payload: { new: Enquiry }) => {
+        callback(payload.new);
       }
     )
     .subscribe();
