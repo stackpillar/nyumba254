@@ -3,7 +3,7 @@
  * Single source for creating Supabase clients across all environments
  */
 
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient, type SupabaseClientOptions } from '@supabase/supabase-js';
 import type { Database } from '../types/database';
 
 // Environment validation
@@ -120,7 +120,9 @@ export function getServiceClient(): SupabaseClient<Database> {
 /**
  * Create a new client with custom options (for testing or special cases)
  */
-export function createSupabaseClient(options?: Record<string, unknown>): SupabaseClient<Database> {
+export function createSupabaseClient(
+  options?: Record<string, unknown>
+): SupabaseClient<Database> {
   return createClient<Database>(SUPABASE_URL, SUPABASE_ANON_KEY ?? '', {
     auth: {
       autoRefreshToken: true,
@@ -137,7 +139,7 @@ export function createSupabaseClient(options?: Record<string, unknown>): Supabas
       schema: 'public',
     },
     ...options,
-  } as any);
+  });
 }
 
 /**
@@ -195,7 +197,7 @@ export function onAuthStateChange(
   callback: (event: string, session: { access_token: string; refresh_token: string; expires_at: number; user: unknown } | null) => void
 ): { data: { subscription: { unsubscribe: () => void } } } {
   const client = getBrowserClient();
-  return client.auth.onAuthStateChange(callback as any);
+  return client.auth.onAuthStateChange(callback as (event: string, session: import('@supabase/supabase-js').Session | null) => void);
 }
 
 // Export types

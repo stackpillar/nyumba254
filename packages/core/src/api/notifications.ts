@@ -75,9 +75,9 @@ export async function markAllNotificationsRead(): Promise<{ error: Error | null 
 
   if (!user.data.user) return { error: new Error('Not authenticated') };
 
-  const { error } = await (client as any)
+  const { error } = await client
     .from('notifications')
-    .update({ is_read: true } as NotificationUpdate)
+    .update({ is_read: true } satisfies NotificationUpdate)
     .eq('seller_id', user.data.user.id)
     .is('is_read', false);
 
@@ -104,8 +104,8 @@ export async function subscribeToNotifications(
         table: 'notifications',
         filter: `seller_id=eq.${user.data.user.id}`,
       },
-      (payload: any) => {
-        callback(payload.new as Notification);
+      (payload: { new: Notification }) => {
+        callback(payload.new);
       }
     )
     .subscribe();
