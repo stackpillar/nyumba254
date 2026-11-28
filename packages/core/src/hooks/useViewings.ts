@@ -37,10 +37,11 @@ export function useViewingRequestsForListing(listingId: string) {
 /**
  * Get my viewing requests (buyer)
  */
-export function useMyViewingRequests() {
+export function useMyViewingRequests(buyerTokens: string[]) {
   return useQuery({
-    queryKey: VIEWING_KEYS.my,
-    queryFn: getMyViewingRequests,
+    queryKey: [...VIEWING_KEYS.my, ...buyerTokens],
+    queryFn: () => getMyViewingRequests(buyerTokens),
+    enabled: buyerTokens.length > 0,
     staleTime: 30_000,
   });
 }
