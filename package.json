@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "turbo run dev",
     "build": "turbo run build",
-    "build:web": "turbo run build --filter=web",
+    "build:web": "turbo run build --filter=@nyumba254/web",
     "build:mobile": "turbo run build --filter=mobile",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
