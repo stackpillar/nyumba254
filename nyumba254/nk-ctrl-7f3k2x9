@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>Admin — Nyumba254</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2"></script>
+<script src="/nk-profile-bio.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet"/>
 <link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" href="/favicon-96.png" type="image/png" sizes="96x96"><link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
@@ -813,15 +814,35 @@ const LA={
   },
   async cascade(l){
     const paths=(l.listing_photos||[]).map(p=>{const m='/storage/v1/object/public/listing-photos/',i=(p.url||'').indexOf(m);return i<0?null:p.url.slice(i+m.length);}).filter(Boolean);
-    if(paths.length)await db.storage.from('listing-photos').remove(paths);
-    for(const t of ['listing_photos','enquiries','messages','unit_occupancy_log','listing_units','reviews'])await db.from(t).delete().eq('listing_id',l.id);
-    const{data,error}=await db.from('listings').delete().eq('id',l.id).select();
-    if(error)throw error;if(!data?.length)throw new Error('Blocked by database policy (RLS)');
-    if(window.NKVideo)await NKVideo.purgeListingFiles(db,l.id);
+    try{
+      const{data,error}=await db.rpc('delete_listing_atomic',{p_listing_id:l.id});
+      if(error)throw error;
+      if(data!==true)throw new Error('The database did not confirm deletion of the listing.');
+    }catch(error){
+      console.error('Admin permanent listing deletion failed:',error);
+      throw new Error('Could not complete permanent deletion. No listing records were removed; refresh and retry or contact support.');
+    }
+    let storageCleanupFailed=false;
+    if(paths.length){
+      try{
+        const{error}=await db.storage.from('listing-photos').remove(paths);
+        if(error)throw error;
+      }catch(error){
+        storageCleanupFailed=true;
+        console.warn('Listing was deleted, but some stored photos could not be removed:',error);
+      }
+    }
+    if(window.NKVideo){
+      try{await NKVideo.purgeListingFiles(db,l.id);}
+      catch(error){storageCleanupFailed=true;console.warn('Listing video storage cleanup failed:',error);}
+    }
+    return storageCleanupFailed;
   },
   async del(l){
     if(!await ui.typed('DELETE','Delete permanently?',`<b>${esc(l.title)}</b>, its photos, messages, enquiries and unit types will be removed. This can't be undone.`))return false;
-    await LA.cascade(l);logAction('delete_listing','listing',l.id,l.title);ui.toast('Listing deleted','ok');
+    const storageCleanupFailed=await LA.cascade(l);
+    logAction('delete_listing','listing',l.id,l.title);
+    ui.toast(storageCleanupFailed?'Listing deleted, but some stored files could not be removed. Contact support.':'Listing deleted',storageCleanupFailed?'err':'ok');
   },
   async upgrade(l){
     const r=await ui.form({title:'Process upgrade',intro:`Move <b>${esc(l.title)}</b> off its free trial onto a paid plan. This activates the plan immediately.`,submit:'Confirm upgrade',
@@ -1001,7 +1022,7 @@ VIEWS.recycle={title:'Recycle bin',mount(el,p){
     searchText:l=>`${l.title} ${l.area} ${l.profiles?.full_name} ${l.disabled_reason}`,
     columns:[{label:'Property',nl:1,render:l=>`<div class="th"><div style="min-width:0"><b>${esc(l.title)}</b><small>${esc(locOf(l))}</small></div></div>`},{label:'Reason',render:l=>esc(l.disabled_reason||'—')},{label:'Removed',sort:'disabled_at',render:l=>dt(l.disabled_at)},{label:'Time left',render:l=>{const n=Math.max(0,Math.ceil((new Date(l.purge_at)-Date.now())/864e5));return bd(n+' day(s)',n<=5?'bad':'mute');}},{label:'Price',render:l=>esc(priceOf(l))}],
     actions:l=>[{label:'Restore',primary:true,cls:'ok',fn:async()=>{await LA.restore(l);ui.toast('Listing restored','ok');}},{label:'Delete permanently',danger:true,fn:()=>LA.del(l)}],
-    toolbar:[{label:'Empty expired items',fn:async T=>{const{data}=await db.from('listings').select('id,title,listing_photos(*)').eq('recycle_bin',true).lt('purge_at',new Date().toISOString());if(!data?.length)return ui.toast('Nothing has expired yet');if(!await ui.confirm({title:`Delete ${data.length} expired item(s)?`,message:'These passed their retention window. This can’t be undone.',confirm:'Delete',danger:true}))return;for(const l of data)await LA.cascade(l);logAction('purge_expired','listing','bulk',data.length+' listings');ui.toast(data.length+' purged','ok');T.reload();}}],
+    toolbar:[{label:'Empty expired items',fn:async T=>{const{data,error}=await db.from('listings').select('id,title,listing_photos(*)').eq('recycle_bin',true).lt('purge_at',new Date().toISOString());if(error)throw error;if(!data?.length)return ui.toast('Nothing has expired yet');if(!await ui.confirm({title:`Delete ${data.length} expired item(s)?`,message:'These passed their retention window. This can’t be undone.',confirm:'Delete',danger:true}))return;let storageCleanupFailed=false;for(const l of data)if(await LA.cascade(l))storageCleanupFailed=true;logAction('purge_expired','listing','bulk',data.length+' listings');ui.toast(storageCleanupFailed?'Expired listings deleted, but some stored files could not be removed. Contact support.':`${data.length} listings purged`,storageCleanupFailed?'err':'ok');T.reload();}}],
     empty:['Recycle bin is empty','Removed listings stay here until their retention window ends.']
   }).mount(el);
 }};
@@ -1183,11 +1204,20 @@ async function reinstateSeller(u){
   notifyInApp(u.id,'profile','Account reinstated','Your account has been reinstated — welcome back!',null);ui.toast('Account reinstated','ok');
 }
 async function deleteSeller(u){
-  if(!await ui.typed('DELETE','Delete this seller?',`This removes <b>${esc(u.full_name||'this seller')}</b>'s profile <b>and every listing they own</b>. Their login can only be removed through the Supabase admin API.`))return false;
-  const{data}=await db.from('listings').select('id,title,listing_photos(*)').eq('seller_id',u.id);
-  for(const l of data||[])await LA.cascade(l);
-  const{data:d,error}=await db.from('profiles').delete().eq('id',u.id).select();if(error)throw error;if(!d?.length)throw new Error('Blocked by database policy (RLS)');
-  logAction('delete_profile','profile',u.id,(data||[]).length?`Also removed ${data.length} listing(s)`:'');ui.toast('Profile deleted','ok');
+  if(!await ui.typed('DELETE','Delete this account permanently?',`This permanently deletes <b>${esc(u.full_name||'this account')}</b>, their sign-in, profile, listings and related listing data. This can't be undone.`))return false;
+  const{data:{session},error:sessionError}=await db.auth.getSession();
+  if(sessionError)throw sessionError;
+  if(!session)throw new Error('Your sign-in expired. Sign in again before deleting this account.');
+  const response=await fetch(`${EDGE}/delete-account`,{
+    method:'POST',
+    headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:`Bearer ${session.access_token}`},
+    body:JSON.stringify({targetUserId:u.id})
+  });
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(result.error||'The account could not be deleted. Please retry or contact support.');
+  logAction('delete_profile','profile',u.id,'Admin permanently deleted account and owned listings');
+  if(result.storageCleanupWarnings?.length)ui.toast('Account deleted, but some stored listing files could not be removed. Contact support.','err');
+  else ui.toast('Account and listings permanently deleted','ok');
 }
 async function openUserActivity(u){
   if(!window.NKActivity)return ui.toast('Activity viewer failed to load','err');
@@ -1207,17 +1237,26 @@ async function openUserActivity(u){
 function openSeller(u,T){
   const d=ui.drawer(u.full_name||'Seller',`${u.is_disabled?`<div class="intro" style="color:var(--red)">Suspended${u.disabled_reason?': '+esc(u.disabled_reason):''}</div>`:''}
     <div class="fld"><label>Full name</label><input class="in" id="p_n" value="${esc(u.full_name||'')}"></div><div class="g2"><div class="fld"><label>Phone</label><input class="in" id="p_p" value="${esc(u.phone||'')}"></div><div class="fld"><label>Role</label><select class="in" id="p_r"><option value="seller" ${u.role!=='admin'?'selected':''}>Seller</option><option value="admin" ${u.role==='admin'?'selected':''}>Admin</option></select></div></div>
+    <div class="fld"><label for="p_b">Bio (30–100 words)</label><textarea class="in" id="p_b" rows="4" maxlength="2500">${esc(u.bio||'')}</textarea><small id="p_bc" aria-live="polite"></small></div>
     <div class="fld"><label>Email</label><input class="in" id="p_e" value="${esc(u.email||'')}"></div>
     <label class="chk"><input type="checkbox" id="p_v" ${u.verification_enforced?'checked':''}> Force this seller to verify (caps them at the unverified listing limit)</label>
     <dl class="kv"><dt>Listings</dt><dd>${u.listing_count??'—'}</dd><dt>Verification</dt><dd>${bd(u.verification_status||'unverified')}</dd><dt>Joined</dt><dd>${dt(u.created_at)}</dd><dt>Profile ID</dt><dd><code>${esc(u.id)}</code></dd></dl>`,
     `<button class="btn" data-l>Listings</button><button class="btn" data-m>Message</button>    <button class="btn" data-em>Email</button><button class="btn" data-act>Activity</button><button class="btn pri" data-sv>Save changes</button>`);
   const q=s=>$(s,d.foot);
+  const bioInput=$('#p_b',d.el),bioCount=$('#p_bc',d.el);
+  const updateBioCount=()=>{const count=NKProfileBio.count(bioInput.value);bioCount.textContent=`${count} / 100 words${count<30?` · ${30-count} more required`:count===100?' · maximum reached':''}`;};
+  bioInput.addEventListener('input',()=>{if(NKProfileBio.count(bioInput.value)>100)bioInput.value=NKProfileBio.cap(bioInput.value);updateBioCount();});
+  updateBioCount();
       q('[data-act]').onclick=()=>openUserActivity(u);
   q('[data-l]').onclick=()=>{d.close();go('listings',{seller:u.id});};q('[data-m]').onclick=()=>{d.close();go('support',{seller:u.id});};
   q('[data-em]').onclick=()=>T.run({fn:()=>emailSeller(u)});
   q('[data-sv]').onclick=async()=>{
-    const up={full_name:$('#p_n',d.el).value.trim(),phone:$('#p_p',d.el).value.trim(),email:$('#p_e',d.el).value.trim(),role:$('#p_r',d.el).value,verification_enforced:$('#p_v',d.el).checked};
-    const{error}=await db.from('profiles').update(up).eq('id',u.id);if(error)return ui.toast(error.message,'err');
+    const bio=$('#p_b',d.el).value.trim(),words=NKProfileBio.count(bio);
+    if(words<30||words>100){ui.toast('Bio must be between 30 and 100 words.','err');bioInput.focus();return;}
+    const up={full_name:$('#p_n',d.el).value.trim(),phone:$('#p_p',d.el).value.trim(),email:$('#p_e',d.el).value.trim(),bio,role:$('#p_r',d.el).value,verification_enforced:$('#p_v',d.el).checked};
+    const{data,error}=await db.from('profiles').update(up).eq('id',u.id).select('id').maybeSingle();
+    if(error){console.error('Admin profile update failed:',error);return ui.toast('Profile could not be saved. Check your connection and permissions, then try again.','err');}
+    if(!data)return ui.toast('Profile was not found or you do not have permission to edit it.','err');
     logAction('edit_profile','profile',u.id,up.full_name);ui.toast('Profile updated','ok');d.close();T.reload();
   };
 }

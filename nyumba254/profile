@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8"/>
+  <script src="/nk-profile-bio.js"></script>
   <script>
   (function(){try{var t=localStorage.getItem('ny_theme');if(t&&t!=='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
   </script>
@@ -523,12 +524,13 @@
             </div>
           </div>
           <div class="form-group">
-            <label for="bio">Short bio <span class="label-hint">(optional)</span></label>
+            <label for="bio">Short bio <span class="label-hint">(required, 30–100 words)</span></label>
             <div class="input-wrap">
               <div class="input-icon" style="top:14px;transform:none"><svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></div>
-              <textarea id="bio" placeholder="e.g. Property owner with 3 apartments in Milimani and Maseno." style="min-height:72px; padding-top:11px; resize:vertical"></textarea>
+              <textarea id="bio" maxlength="2500" aria-describedby="bio-word-count err-bio" placeholder="Tell people about your property experience and the areas you serve." style="min-height:72px; padding-top:11px; resize:vertical"></textarea>
             </div>
-            <div class="field-hint">Shown on your public lister profile. Keep it brief and factual.</div>
+            <div class="field-hint" id="bio-word-count" aria-live="polite">0 / 100 words. Enter between 30 and 100 words.</div>
+            <div class="field-error" id="err-bio" role="alert">Please enter a bio between 30 and 100 words.</div>
           </div>
           <div class="form-group">
             <label for="profile-location">Public location <span class="label-hint">(optional)</span></label>
@@ -972,8 +974,14 @@
     currentUser = session.user;
 
     // Load profile
-    const { data } = await db.from('profiles').select('*').eq('id', currentUser.id).single();
-    profileData = data || {};
+    const { data, error: profileError } = await db.from('profiles').select('*').eq('id', currentUser.id).maybeSingle();
+    if (profileError || !data) {
+      const message = profileError?.message || 'Your profile could not be found. Please sign out and sign in again.';
+      console.error('Profile load failed:',profileError||message);
+      showBanner('personal-banner','personal-banner-msg','error',message);
+      return;
+    }
+    profileData = data;
 
     populate();
     if (window.NKActivity) {
@@ -997,6 +1005,7 @@
     document.getElementById('first-name').value = firstName;
     document.getElementById('last-name').value  = lastName;
     document.getElementById('bio').value        = bio;
+    updateBioWordCount();
     document.getElementById('profile-location').value = profileData.profile_location || '';
     document.getElementById('public-phone-visible').checked = profileData.public_phone_visible === true;
     document.getElementById('email').value      = email;
@@ -1041,28 +1050,46 @@
   // SAVE PERSONAL
   // ─────────────────────────────────────────
   async function savePersonal() {
-    clearErrors(['err-first-name','err-last-name']);
+    clearErrors(['err-first-name','err-last-name','err-bio']);
     const firstName = document.getElementById('first-name').value.trim();
     const lastName  = document.getElementById('last-name').value.trim();
-    const bio       = document.getElementById('bio').value.trim();
+    const bioField  = document.getElementById('bio');
+    const bio       = bioField.value.trim();
+    const bioWords  = NKProfileBio.count(bio);
     const profileLocation = document.getElementById('profile-location').value.trim();
     const publicPhoneVisible = document.getElementById('public-phone-visible').checked;
     let valid = true;
     if (!firstName) { showErr('err-first-name'); showErr('first-name','input'); valid = false; }
     if (!lastName)  { showErr('err-last-name');  showErr('last-name','input');  valid = false; }
+    if (bioWords < 30 || bioWords > 100) {
+      showErr('err-bio');
+      bioField.classList.add('has-error');
+      bioField.setAttribute('aria-invalid','true');
+      valid = false;
+    } else {
+      bioField.classList.remove('has-error');
+      bioField.removeAttribute('aria-invalid');
+    }
     if (!valid) return;
 
     setLoading('btn-save-personal', true);
     const fullName = `${firstName} ${lastName}`;
-    const { error } = await db.from('profiles').upsert({
-      id: currentUser.id,
-      full_name: fullName,
-      bio,
-      profile_location: profileLocation || null,
-      public_phone_visible: publicPhoneVisible,
-    });
-    setLoading('btn-save-personal', false);
-    if (error) { console.error('savePersonal error:', error); showBanner('personal-banner','personal-banner-msg','error', error.message || 'Could not save — please try again.'); return; }
+    try {
+      const { data, error } = await db.from('profiles').update({
+        full_name: fullName,
+        bio,
+        profile_location: profileLocation || null,
+        public_phone_visible: publicPhoneVisible,
+      }).eq('id', currentUser.id).select('id').maybeSingle();
+      if (error) throw error;
+      if (!data) throw new Error('Your profile could not be found. Refresh the page and sign in again.');
+    } catch (error) {
+      console.error('savePersonal error:', error);
+      showBanner('personal-banner','personal-banner-msg','error', error.message || 'Could not save — please try again.');
+      return;
+    } finally {
+      setLoading('btn-save-personal', false);
+    }
     profileData.full_name = fullName;
     profileData.bio = bio;
     profileData.profile_location = profileLocation;
@@ -1073,6 +1100,23 @@
       initials + `<div class="avatar-edit-badge"><svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></div>`;
     showBanner('personal-banner','personal-banner-msg','success', 'Public profile details updated successfully.');
     notifyProfileUpdated('Public profile details');
+  }
+
+  function updateBioWordCount() {
+    const field = document.getElementById('bio');
+    const counter = document.getElementById('bio-word-count');
+    const words = NKProfileBio.count(field.value);
+    if (words > 100) {
+      field.value = NKProfileBio.cap(field.value,100);
+      field.setSelectionRange(field.value.length,field.value.length);
+    }
+    const count = NKProfileBio.count(field.value);
+    counter.textContent = `${count} / 100 words. ${count < 30 ? `${30-count} more required.` : count === 100 ? 'Maximum reached.' : 'You can save this bio.'}`;
+    if (count >= 30 && count <= 100) {
+      document.getElementById('err-bio').classList.remove('show');
+      field.classList.remove('has-error');
+      field.removeAttribute('aria-invalid');
+    }
   }
 
   // ─────────────────────────────────────────
@@ -1230,44 +1274,39 @@
     const btn = document.getElementById('btn-delete-confirm');
     btn.disabled = true;
     btn.textContent = 'Deleting…';
-
-    // Fire before deleting anything — keepalive lets the request complete
-    // even though we navigate away right after. Also notifies admin (see
-    // the account_deleted handler in the send-notification-email edge fn).
-    fetch(`${EDGE_URL}/send-notification-email`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_KEY },
-      keepalive: true,
-      body: JSON.stringify({ type: 'account_deleted', sellerEmail: email, sellerName: name, sellerPhone: profileData?.phone }),
-    }).catch(e => console.error('notifyAccountDeleted failed:', e));
-
-    // Get the current session token to authenticate the Edge Function call —
-    // it needs to know WHO is asking to be deleted.
-    const { data: { session } } = await db.auth.getSession();
-    if (!session) { window.location.href = '/'; return; }
-
-    const res = await fetch(`${EDGE_URL}/delete-account`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'apikey': SUPABASE_KEY,
-        'Authorization': `Bearer ${session.access_token}`,
-      },
-    });
-
-    if (!res.ok) {
+    try {
+      const { data, error: sessionError } = await db.auth.getSession();
+      if (sessionError) throw sessionError;
+      if (!data.session) throw new Error('Your sign-in expired. Sign in again before deleting your account.');
+      const res = await fetch(`${EDGE_URL}/delete-account`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': SUPABASE_KEY,
+          'Authorization': `Bearer ${data.session.access_token}`,
+        },
+      });
       const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const detail = String(body.error || '');
+        const knownDbFailure = /(relation|table|column).*does not exist|schema cache|permission denied|row-level security|foreign key/i.test(detail);
+        throw new Error(knownDbFailure ? 'Account deletion could not be completed. Please contact support so we can resolve it safely.' : detail || 'Could not delete your account. Please try again or contact support.');
+      }
+      fetch(`${EDGE_URL}/send-notification-email`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_KEY },
+        keepalive: true,
+        body: JSON.stringify({ type: 'account_deleted', sellerEmail: email, sellerName: name, sellerPhone: profileData?.phone }),
+      }).catch(e => console.error('notifyAccountDeleted failed:', e));
+      const { error: signOutError } = await db.auth.signOut();
+      if (signOutError) console.error('Account was deleted, but clearing the local session failed:', signOutError);
+      window.location.href = '/';
+    } catch (error) {
+      console.error('deleteAccount failed:', error);
       btn.disabled = false;
       btn.textContent = 'Delete forever';
-      showBanner('personal-banner','personal-banner-msg','error', body.error || 'Could not delete account — please try again.');
-      closeModal('modal-delete');
-      return;
+      showBanner('personal-banner','personal-banner-msg','error', error.message || 'Could not delete your account. Please try again or contact support.');
     }
-
-    // Account (including the auth.users row) is now fully gone. Local
-    // signOut() just clears the browser's stored session token.
-    await db.auth.signOut();
-    window.location.href = '/';
   }
 
   // ─────────────────────────────────────────
@@ -1509,6 +1548,7 @@
     else if (['pw-current','pw-new','pw-confirm'].includes(t.id)) savePassword();
   });
 
+  document.getElementById('bio').addEventListener('input',updateBioWordCount);
   init();
 </script>
 <script>

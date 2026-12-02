@@ -449,13 +449,22 @@
 
   /* Removes every stored file under <listingId>/ . Call after the listing rows are deleted. */
   async function purgeListingFiles(db, listingIds) {
+    const failures = [];
     for (const id of [].concat(listingIds)) {
       try {
-        const { data } = await db.storage.from(BUCKET).list(String(id), { limit: 100 });
+        const { data, error: listError } = await db.storage.from(BUCKET).list(String(id), { limit: 100 });
+        if (listError) throw listError;
         const paths = (data || []).filter((f) => f.name).map((f) => `${id}/${f.name}`);
-        if (paths.length) await db.storage.from(BUCKET).remove(paths);
-      } catch (e) { /* orphan listing keeps files; admin_list_orphan_videos reports them */ }
+        if (paths.length) {
+          const { error: removeError } = await db.storage.from(BUCKET).remove(paths);
+          if (removeError) throw removeError;
+        }
+      } catch (error) {
+        console.error(`Listing video storage cleanup failed for ${id}:`, error);
+        failures.push(String(id));
+      }
     }
+    if (failures.length) throw new Error(`Could not remove video files for ${failures.length} listing(s).`);
   }
 
   const ERRORS = {

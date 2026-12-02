@@ -8432,27 +8432,52 @@ async function lcCommitDelete(){
   lcPendingDelete=null;
   clearTimeout(pending.timer);
   const ids=pending.ids;
-  await db.from('listing_photos').delete().in('listing_id',ids);
-  await db.from('enquiries').delete().in('listing_id',ids);
-  await db.from('messages').delete().in('listing_id',ids);
-  await db.from('unit_occupancy_log').delete().in('listing_id',ids);
-  await db.from('listing_units').delete().in('listing_id',ids);
-  await db.from('reviews').delete().in('listing_id',ids);
-  const{data,error}=await db.from('listings').delete().in('id',ids).select();
-  if(error||!data?.length){
-    /* Put them back on screen so nothing silently vanishes on a failure. */
-    pending.removed.forEach(l=>{if(!allListings.some(x=>String(x.id)===String(l.id)))allListings.push(l);});
+  const deletedIds=new Set();
+  let photoCleanupFailed=false;
+  const reconcileDeletedListings=()=>{
+    if(!deletedIds.size)return;
+    const del=deletedIds;
+    allEnquiries=allEnquiries.filter(e=>!del.has(String(e.listing_id)));
+    allMessages=allMessages.filter(m=>!del.has(String(m.listing_id)));
+    buildThreads();updateNavBadges();renderOverview();
+  };
+  try{
+    for(const id of ids){
+      const{data,error}=await db.rpc('delete_listing_atomic',{p_listing_id:id});
+      if(error)throw error;
+      if(data!==true)throw new Error('The database did not confirm listing deletion.');
+      deletedIds.add(String(id));
+      const listing=pending.removed.find(item=>String(item.id)===String(id));
+      const paths=(listing?.listing_photos||[]).map(photo=>storagePathFromPublicUrl(photo.url)).filter(Boolean);
+      if(paths.length){
+        try{
+          const{error:storageError}=await db.storage.from(LISTING_PHOTOS_BUCKET).remove(paths);
+          if(storageError)throw storageError;
+        }catch(storageError){
+          photoCleanupFailed=true;
+          console.warn('Listing was deleted, but some stored photos could not be removed:',storageError);
+        }
+      }
+    }
+    let videoCleanupFailed=false;
+    if(window.NKVideo){
+      try{await NKVideo.purgeListingFiles(db,Array.from(deletedIds));}
+      catch(error){videoCleanupFailed=true;console.warn('Listing video storage cleanup failed:',error);}
+    }
+    reconcileDeletedListings();
+    lcAnnounce(`${ids.length} listing${ids.length!==1?'s':''} deleted`);
+    if(photoCleanupFailed||videoCleanupFailed)showToast('Listing deleted, but some stored files could not be removed. Please contact support.','error');
+  }catch(error){
+    console.error('Listing deletion failed:',error);
+    const notDeleted=pending.removed.filter(l=>!deletedIds.has(String(l.id)));
+    notDeleted.forEach(l=>{if(!allListings.some(x=>String(x.id)===String(l.id)))allListings.push(l);});
     allListings.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+    reconcileDeletedListings();
     renderListingsTable();renderOverview();renderQuickListings();
-    showToast(error?('Could not delete: '+error.message):'Delete blocked by database permissions (RLS)','error');
-    return;
+    showToast(deletedIds.size
+      ? `${deletedIds.size} listing(s) were deleted. The remaining listing(s) were restored because deletion could not be completed.`
+      : 'Could not complete the deletion. The listing was restored; no linked records were removed. Please retry or contact support.','error');
   }
-  const del=new Set(ids.map(String));
-  if(window.NKVideo)NKVideo.purgeListingFiles(db,ids);
-  allEnquiries=allEnquiries.filter(e=>!del.has(String(e.listing_id)));
-  allMessages=allMessages.filter(m=>!del.has(String(m.listing_id)));
-  buildThreads();updateNavBadges();renderOverview();
-  lcAnnounce(`${ids.length} listing${ids.length!==1?'s':''} deleted`);
 }
 window.addEventListener('beforeunload',()=>{if(lcPendingDelete)lcCommitDelete();});
 
