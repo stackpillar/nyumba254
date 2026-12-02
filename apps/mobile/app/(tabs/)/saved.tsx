@@ -2,22 +2,22 @@
  * Saved Screen
  */
 
+import { useTheme , ListingCard, SkeletonListing, Empty } from '@nyumba254/ui';
 import React, { useState, useEffect } from 'react';
-import { FlatList, View, Text, StyleSheet } from 'react-native';
-import { useTheme } from '@nyumba254/ui';
-import { ListingCard, SkeletonListing, Empty } from '@nyumba254/ui';
+import { FlatList, View, StyleSheet } from 'react-native';
 
-export default function SavedScreen({ navigation }: any) {
+import type { MobileNavigation } from '../../../types/navigation';
+import type { EnrichedListing } from '@nyumba254/core';
+
+export default function SavedScreen({ navigation }: { navigation: MobileNavigation }) {
   const { theme } = useTheme();
-  const [rows, setRows] = useState<any[] | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [rows, setRows] = useState<EnrichedListing[] | null>(null);
 
   useEffect(() => {
-    // In production, fetch saved listings from API
-    setTimeout(() => {
+    const timer = setTimeout(() => {
       setRows([]);
-      setLoading(false);
     }, 500);
+    return () => clearTimeout(timer);
   }, []);
 
   if (!rows) {

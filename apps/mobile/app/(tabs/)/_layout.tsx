@@ -2,10 +2,10 @@
  * Tabs Layout - Main App Tabs
  */
 
-import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
-import { Tabs } from 'expo-router';
 import { useTheme } from '@nyumba254/ui';
+import { Tabs } from 'expo-router';
+import React from 'react';
+import { View, Text } from 'react-native';
 
 export default function TabsLayout() {
   const { theme } = useTheme();
@@ -70,7 +70,7 @@ export default function TabsLayout() {
         name="post-listing"
         options={{
           title: 'Post',
-          tabBarIcon: ({ color, focused }) => (
+          tabBarIcon: () => (
             <View style={{ position: 'relative', top: -14, alignItems: 'center', justifyContent: 'center' }}>
               <View
                 style={{

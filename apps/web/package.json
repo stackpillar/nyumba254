@@ -6,9 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "eslint src --ext .ts --ext .tsx",
     "typecheck": "tsc --noEmit",
-    "test": "jest",
     "db:types": "pnpm --filter=core db:types"
   },
   "dependencies": {

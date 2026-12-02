@@ -1,6 +1,6 @@
-import React from 'react';
-import { Pressable, Text, View, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import { cn } from '@nyumba254/design-system';
+import * as React from 'react';
+import { Pressable, Text, View, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
 interface ChipProps {
   label: string;

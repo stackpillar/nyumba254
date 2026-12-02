@@ -3,14 +3,15 @@
  */
 
 import { getBrowserClient } from '../lib/supabase';
+
 import type { Database } from '../types';
 
 export type ChatSession = Database['public']['Tables']['chat_sessions']['Row'];
-export type Message = Database['public']['Tables']['messages']['Row'];
+export type Message = Database['public']['Tables']['chat_messages']['Row'];
 
 export async function getOrCreateChatSession(
   listingId: string,
-  buyerId: string | null,
+  _buyerId: string | null,
   sessionType: 'buyer' | 'seller' = 'buyer',
   topic?: string
 ): Promise<ChatSession | null> {
@@ -23,7 +24,7 @@ export async function getOrCreateChatSession(
     ? `buyer_${user.data.user.id}_${listingId}`
     : `seller_${user.data.user.id}_${listingId}`;
 
-  const { data: existing } = await (client as any)
+  const { data: existing } = await client
     .from('chat_sessions')
     .select('*')
     .eq('session_key', sessionKey)
@@ -31,14 +32,12 @@ export async function getOrCreateChatSession(
 
   if (existing) return existing;
 
-  const { data, error } = await (client as any)
+  const { data, error } = await client
     .from('chat_sessions')
     .insert({
       session_key: sessionKey,
       session_type: sessionType,
-      seller_id: sessionType === 'seller' ? user.data.user.id : (await getSellerId(listingId))!,
-      buyer_id: sessionType === 'buyer' ? user.data.user.id : buyerId,
-      listing_id: listingId,
+      seller_id: sessionType === 'seller' ? user.data.user.id : await getSellerId(listingId),
       visitor_name: sessionType === 'buyer' ? (await getBuyerName()) : undefined,
       page: 'app',
       topic,
@@ -57,66 +56,70 @@ export async function getOrCreateChatSession(
 export async function getChatSessions(userId: string): Promise<ChatSession[]> {
   const client = getBrowserClient();
 
-  const { data, error } = await (client as any)
+  const { data: sellerSessions, error: sellerError } = await client
     .from('chat_sessions')
-    .select(`
-      *,
-      listings(title, area, listing_photos(url, is_cover, position)),
-      messages!chat_sessions_last_msg_at_fkey(content, created_at, sender_id)
-    `)
-    .or(`seller_id.eq.${userId},buyer_id.eq.${userId}`)
-    .order('last_msg_at', { ascending: false });
+    .select('*')
+    .eq('seller_id', userId);
 
-  if (error) throw new Error(`Failed to load chat sessions: ${error.message}`);
+  if (sellerError) throw new Error(`Failed to load seller chat sessions: ${sellerError.message}`);
 
-  return (data ?? []) as ChatSession[];
+  const { data: buyerSessions, error: buyerError } = await client
+    .from('chat_sessions')
+    .select('*')
+    .like('session_key', `buyer_${userId}_%`);
+
+  if (buyerError) throw new Error(`Failed to load buyer chat sessions: ${buyerError.message}`);
+
+  return [...(sellerSessions ?? []), ...(buyerSessions ?? [])]
+    .filter((session, index, all) => all.findIndex((other) => other.id === session.id) === index)
+    .sort((a, b) => (b.last_msg_at ?? '').localeCompare(a.last_msg_at ?? ''));
 }
 
 export async function getMessages(sessionId: string, limit = 50): Promise<Message[]> {
   const client = getBrowserClient();
 
-  const { data, error } = await (client as any)
-    .from('messages')
+  const { data, error } = await client
+    .from('chat_messages')
     .select('*')
-    .eq('listing_id', sessionId)
+    .eq('session_id', sessionId)
     .order('created_at', { ascending: true })
     .limit(limit);
 
   if (error) throw new Error(`Failed to load messages: ${error.message}`);
 
-  return (data ?? []) as Message[];
+  return data ?? [];
 }
 
 export async function sendMessage(
   sessionId: string,
   content: string,
-  messageType: 'text' | 'image' | 'system' | 'viewing_request' | 'quick_answer' = 'text',
-  metadata?: Record<string, unknown>
+  _messageType: 'text' | 'image' | 'system' | 'viewing_request' | 'quick_answer' = 'text',
+  _metadata?: Record<string, unknown>
 ): Promise<Message | null> {
   const client = getBrowserClient();
-  const user = await client.auth.getUser();
+  const { data: { user }, error: userError } = await client.auth.getUser();
 
-  if (!user.data.user) throw new Error('Not authenticated');
+  if (userError) throw new Error(`Failed to verify current user: ${userError.message}`);
+  if (!user) throw new Error('Not authenticated');
 
-  const { data, error } = await (client as any)
-    .from('messages')
+  const { data, error } = await client
+    .from('chat_messages')
     .insert({
-      listing_id: sessionId,
-      sender_id: user.data.user.id as any,
-      content,
-      message_type: messageType,
-      metadata,
-      is_read: false,
+      session_id: sessionId,
+      sender: user.id,
+      body: content,
     })
     .select()
     .single();
 
   if (error) throw new Error(`Failed to send message: ${error.message}`);
 
-  await (client as any)
+  const { error: sessionError } = await client
     .from('chat_sessions')
-    .update({ last_msg_at: new Date().toISOString() })
+    .update({ last_msg_at: data.created_at })
     .eq('id', sessionId);
+
+  if (sessionError) throw new Error(`Failed to update chat activity: ${sessionError.message}`);
 
   return data;
 }
@@ -124,12 +127,14 @@ export async function sendMessage(
 export async function markMessagesRead(sessionId: string, userId: string): Promise<void> {
   const client = getBrowserClient();
 
-  await (client as any)
-    .from('messages')
-    .update({ is_read: true } as any)
-    .eq('listing_id', sessionId)
-    .neq('sender_id', userId)
-    .eq('is_read', false);
+  const { error } = await client
+    .from('chat_messages')
+    .update({ read_at: new Date().toISOString() })
+    .eq('session_id', sessionId)
+    .neq('sender', userId)
+    .is('read_at', null);
+
+  if (error) throw new Error(`Failed to mark messages as read: ${error.message}`);
 }
 
 export function subscribeToMessages(
@@ -145,10 +150,10 @@ export function subscribeToMessages(
       {
         event: 'INSERT',
         schema: 'public',
-        table: 'messages',
-        filter: `listing_id=eq.${sessionId}`,
+        table: 'chat_messages',
+        filter: `session_id=eq.${sessionId}`,
       },
-      (payload: any) => {
+      (payload) => {
         callback(payload.new as Message);
       }
     )
@@ -156,22 +161,33 @@ export function subscribeToMessages(
 
   return {
     unsubscribe: () => {
-      client.removeChannel(channel);
+      void client.removeChannel(channel);
     },
   };
 }
 
 export async function getUnreadMessageCount(userId: string): Promise<number> {
-  return 0;
+  const client = getBrowserClient();
+  const { count, error } = await client
+    .from('chat_messages')
+    .select('id', { count: 'exact', head: true })
+    .neq('sender', userId)
+    .is('read_at', null);
+
+  if (error) throw new Error(`Failed to load unread message count: ${error.message}`);
+
+  return count ?? 0;
 }
 
 async function getSellerId(listingId: string): Promise<string | null> {
   const client = getBrowserClient();
-  const { data } = await (client as any)
+  const { data, error } = await client
     .from('listings')
     .select('seller_id')
     .eq('id', listingId)
-    .single();
+    .maybeSingle();
+
+  if (error) throw new Error(`Failed to load listing seller: ${error.message}`);
   return data?.seller_id ?? null;
 }
 
@@ -179,10 +195,12 @@ async function getBuyerName(): Promise<string | null> {
   const client = getBrowserClient();
   const { data: { user } } = await client.auth.getUser();
   if (!user) return null;
-  const { data } = await (client as any)
+  const { data, error } = await client
     .from('profiles')
     .select('full_name')
     .eq('id', user.id)
     .single();
-  return data?.full_name ?? null;
+
+  if (error) throw new Error(`Failed to load buyer name: ${error.message}`);
+  return data.full_name;
 }

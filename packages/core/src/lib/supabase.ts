@@ -3,7 +3,8 @@
  * Single source for creating Supabase clients across all environments
  */
 
-import { createClient, type SupabaseClient, type SupabaseClientOptions } from '@supabase/supabase-js';
+import { createClient, type AuthChangeEvent, type Session, type SupabaseClient } from '@supabase/supabase-js';
+
 import type { Database } from '../types/database';
 
 // Environment validation
@@ -68,7 +69,7 @@ export function configureSupabaseClient(client: SupabaseClient<Database>): void 
  * Uses cookies for session persistence
  */
 export function getServerClient(
-  cookieStore?: { get: (name: string) => { value: string } | undefined; set: (name: string, value: string, options?: unknown) => void }
+  _cookieStore?: { get: (name: string) => { value: string } | undefined; set: (name: string, value: string, options?: unknown) => void }
 ): SupabaseClient<Database> {
   if (!serverClient) {
     serverClient = createClient<Database>(SUPABASE_URL, SUPABASE_ANON_KEY ?? '', {
@@ -200,10 +201,10 @@ export async function signOut(): Promise<{ error: Error | null }> {
  * Listen to auth changes (browser only)
  */
 export function onAuthStateChange(
-  callback: (event: string, session: { access_token: string; refresh_token: string; expires_at: number; user: unknown } | null) => void
+  callback: (event: AuthChangeEvent, session: Session | null) => void
 ): { data: { subscription: { unsubscribe: () => void } } } {
   const client = getBrowserClient();
-  return client.auth.onAuthStateChange(callback as (event: string, session: import('@supabase/supabase-js').Session | null) => void);
+  return client.auth.onAuthStateChange(callback);
 }
 
 // Export types

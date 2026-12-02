@@ -2,7 +2,8 @@
  * Listings API - Typed wrappers around Supabase queries and RPCs
  */
 
-import { getServiceClient, getBrowserClient } from '../lib/supabase';
+import { getBrowserClient } from '../lib/supabase';
+
 import type {
   Listing,
   ListingWithRelations,
@@ -22,7 +23,6 @@ const LISTING_SELECT = `
     id,
     full_name,
     identity_verified,
-    verification_status,
     account_type,
     verified_role,
     page_handle,
@@ -31,23 +31,13 @@ const LISTING_SELECT = `
 `;
 
 /**
- * Sanitize search query for full-text search
- */
-function safeQuery(q: string): string {
-  return q
-    .replace(/[,()%_\\]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-/**
  * Convert database listing to enriched listing with computed fields
  */
 export function enrichListing(listing: ListingWithRelations): EnrichedListing {
-  const l = listing as any;
+  const l = listing;
   const photos = l.listing_photos ?? [];
-  const sortedPhotos = [...photos].sort((a: any, b: any) => (a.position ?? 0) - (b.position ?? 0));
-  const coverPhoto = sortedPhotos.find((p: any) => p.is_cover) ?? sortedPhotos[0] ?? null;
+  const sortedPhotos = [...photos].sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
+  const coverPhoto = sortedPhotos.find((photo) => photo.is_cover) ?? sortedPhotos[0] ?? null;
 
   const listedByType = l.listed_by_type ?? l.profiles?.account_type ?? '';
   const currentRole = l.profiles?.account_type;
@@ -110,7 +100,7 @@ export function enrichListing(listing: ListingWithRelations): EnrichedListing {
       short: listedByType
         ? `${shortRoleLabels[listedByType] ?? 'Lister'}${roleChanged ? ' · unverified' : roleVerified ? ' · checked' : ''}`
         : 'Lister',
-      identityChecked: l.profiles?.identity_verified === true || l.profiles?.verification_status === 'verified',
+      identityChecked: l.profiles?.identity_verified === true,
     },
     viewingFeeText,
     isFreeViewing: feeLoaded && fee === 0,
@@ -124,9 +114,9 @@ export async function searchListings(
 ): Promise<PaginatedResponse<EnrichedListing>> {
   const client = getBrowserClient();
 
-  const { data: matches, error } = await (client as any)
+  const { data: matches, error } = await client
     .from('listings')
-    .select('id, listing_number, title, area, county, category, price, price_frequency, price_type, status, created_at, listing_photos(*), listing_videos(*)')
+    .select(LISTING_SELECT)
     .eq('status', 'active')
     .limit(pageSize);
 
@@ -144,7 +134,7 @@ export async function searchListings(
 export async function getLatestListings(limit = 8): Promise<EnrichedListing[]> {
   const client = getBrowserClient();
 
-  const { data, error } = await (client as any)
+  const { data, error } = await client
     .from('listings')
     .select(LISTING_SELECT)
     .eq('status', 'active')
@@ -159,7 +149,7 @@ export async function getLatestListings(limit = 8): Promise<EnrichedListing[]> {
 export async function getFeaturedListings(limit = 12): Promise<EnrichedListing[]> {
   const client = getBrowserClient();
 
-  const { data, error } = await (client as any)
+  const { data, error } = await client
     .from('listings')
     .select(LISTING_SELECT)
     .eq('status', 'active')
@@ -176,11 +166,12 @@ export async function getListing(identifier: string): Promise<EnrichedListing | 
   const client = getBrowserClient();
 
   const isNumber = /^\d+$/.test(identifier);
-  const { data, error } = await (client as any)
+  const listingQuery = client
     .from('listings')
-    .select(`${LISTING_SELECT}, listing_units(*)`)
-    .eq(isNumber ? 'listing_number' : 'id', isNumber ? parseInt(identifier, 10) : identifier)
-    .maybeSingle();
+    .select(`${LISTING_SELECT}, listing_units(*)`);
+  const { data, error } = isNumber
+    ? await listingQuery.eq('listing_number', Number(identifier)).maybeSingle()
+    : await listingQuery.eq('id', identifier).maybeSingle();
 
   if (error) throw new Error(`Failed to load listing: ${error.message}`);
 
@@ -191,7 +182,7 @@ export async function getListing(identifier: string): Promise<EnrichedListing | 
 export async function getListingsBySeller(sellerId: string): Promise<EnrichedListing[]> {
   const client = getBrowserClient();
 
-  const { data, error } = await (client as any)
+  const { data, error } = await client
     .from('listings')
     .select(LISTING_SELECT)
     .eq('seller_id', sellerId)
@@ -209,7 +200,7 @@ export async function getListingStats(): Promise<{
 }> {
   const client = getBrowserClient();
 
-  const { data, error } = await (client as any).rpc('nk_listing_stats');
+  const { data, error } = await client.rpc('nk_listing_stats');
 
   if (error) throw new Error(`Failed to load stats: ${error.message}`);
 
@@ -221,7 +212,7 @@ export async function getPublicViewingFees(listingIds: string[]): Promise<Map<st
 
   const client = getBrowserClient();
 
-  const { data, error } = await (client as any).rpc('get_public_viewing_fees', {
+  const { data, error } = await client.rpc('get_public_viewing_fees', {
     p_listing_ids: listingIds,
   });
 
@@ -235,7 +226,7 @@ export async function createListing(
 ): Promise<Listing | null> {
   const client = getBrowserClient();
 
-  const { data, error } = await (client as any)
+  const { data, error } = await client
     .from('listings')
     .insert(listing)
     .select()
@@ -252,7 +243,7 @@ export async function updateListing(
 ): Promise<Listing | null> {
   const client = getBrowserClient();
 
-  const { data, error } = await (client as any)
+  const { data, error } = await client
     .from('listings')
     .update(updates)
     .eq('id', id)
@@ -267,7 +258,7 @@ export async function updateListing(
 export async function deleteListing(id: string): Promise<void> {
   const client = getBrowserClient();
 
-  const { error } = await (client as any)
+  const { error } = await client
     .from('listings')
     .update({ recycle_bin: true, status: 'disabled' })
     .eq('id', id);
@@ -278,7 +269,7 @@ export async function deleteListing(id: string): Promise<void> {
 export async function toggleFeaturedListing(id: string, isFeatured: boolean): Promise<void> {
   const client = getBrowserClient();
 
-  const { error } = await (client as any)
+  const { error } = await client
     .from('listings')
     .update({ is_featured: isFeatured })
     .eq('id', id);
@@ -289,9 +280,9 @@ export async function toggleFeaturedListing(id: string, isFeatured: boolean): Pr
 export async function toggleListingStatus(id: string, status: string): Promise<void> {
   const client = getBrowserClient();
 
-  const { error } = await (client as any)
+  const { error } = await client
     .from('listings')
-    .update({ status } as any)
+    .update({ status })
     .eq('id', id);
 
   if (error) throw new Error(`Failed to update listing status: ${error.message}`);
@@ -316,7 +307,7 @@ export async function uploadListingPhoto(
 
   const { data: urlData } = client.storage.from('listing-photos').getPublicUrl(fileName);
 
-  const { data, error } = await (client as any)
+  const { data, error } = await client
     .from('listing_photos')
     .insert({
       listing_id: listingId,
@@ -335,7 +326,7 @@ export async function uploadListingPhoto(
 export async function deleteListingPhoto(photoId: string): Promise<void> {
   const client = getBrowserClient();
 
-  const { data: photo } = await (client as any)
+  const { data: photo } = await client
     .from('listing_photos')
     .select('url')
     .eq('id', photoId)
@@ -349,7 +340,7 @@ export async function deleteListingPhoto(photoId: string): Promise<void> {
     }
   }
 
-  const { error } = await (client as any)
+  const { error } = await client
     .from('listing_photos')
     .delete()
     .eq('id', photoId);
@@ -364,7 +355,7 @@ export async function reorderListingPhotos(
   const client = getBrowserClient();
 
   const updates = photoIds.map((id, index) =>
-    (client as any).from('listing_photos').update({ position: index }).eq('id', id)
+    client.from('listing_photos').update({ position: index }).eq('id', id)
   );
 
   await Promise.all(updates);

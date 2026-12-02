@@ -3,16 +3,16 @@
  * Loading placeholders for async content
  */
 
-import React from 'react';
-import { View, StyleSheet } from 'react-native';
 import { cn } from '@nyumba254/design-system';
+import * as React from 'react';
+import { Animated, View, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
 export interface SkeletonProps {
   variant?: 'text' | 'circular' | 'rectangular' | 'card' | 'listing';
-  width?: string | number;
-  height?: string | number;
+  width?: ViewStyle['width'];
+  height?: ViewStyle['height'];
   className?: string;
-  style?: any;
+  style?: StyleProp<ViewStyle>;
   animated?: boolean;
 }
 
@@ -25,15 +25,13 @@ const baseStyles = StyleSheet.create({
   circular: {
     borderRadius: 9999,
   },
-  animated: {
-    backgroundColor: 'transparent',
-  },
   shimmer: {
     position: 'absolute',
     top: 0,
     left: 0,
     right: 0,
     bottom: 0,
+    backgroundColor: '#FFFFFF',
   },
   textLine: {
     height: 12,
@@ -66,11 +64,6 @@ const baseStyles = StyleSheet.create({
   listingPrice: { height: 24, borderRadius: 4, width: '40%' },
 });
 
-const shimmerKeyframes = {
-  '0%': { backgroundPosition: '200% 0' },
-  '100%': { backgroundPosition: '-200% 0' },
-};
-
 export const Skeleton = React.forwardRef<React.ElementRef<typeof View>, SkeletonProps>(
   (
     {
@@ -83,42 +76,54 @@ export const Skeleton = React.forwardRef<React.ElementRef<typeof View>, Skeleton
     },
     ref
   ) => {
-    const shimmerStyle = animated
-      ? {
-          background: 'linear-gradient(90deg, #F7F6F2 25%, #E8E7E1 50%, #F7F6F2 75%)',
-          backgroundSize: '200% 100%',
-          animation: 'shimmer 1.4s infinite linear',
-        }
-      : { backgroundColor: '#F7F6F2' };
+    const shimmerOpacity = React.useRef(new Animated.Value(0.25)).current;
+
+    React.useEffect(() => {
+      if (!animated) {
+        shimmerOpacity.setValue(0);
+        return;
+      }
+
+      const animation = Animated.loop(
+        Animated.sequence([
+          Animated.timing(shimmerOpacity, { toValue: 0.55, duration: 700, useNativeDriver: true }),
+          Animated.timing(shimmerOpacity, { toValue: 0.25, duration: 700, useNativeDriver: true }),
+        ])
+      );
+      animation.start();
+      return () => animation.stop();
+    }, [animated, shimmerOpacity]);
+
+    const shimmerOverlay = animated ? (
+      <Animated.View
+        pointerEvents="none"
+        style={[baseStyles.shimmer, { opacity: shimmerOpacity }]}
+      />
+    ) : null;
 
     const variants = {
       text: {
         ...baseStyles.skeleton,
         ...baseStyles.textLine,
-        ...shimmerStyle,
       },
       circular: {
         ...baseStyles.skeleton,
         ...baseStyles.circular,
-        ...shimmerStyle,
-        width: width || 40,
-        height: height || 40,
+        width: width ?? 40,
+        height: height ?? 40,
       },
       rectangular: {
         ...baseStyles.skeleton,
-        ...shimmerStyle,
         width,
-        height: height || 16,
+        height: height ?? 16,
       },
       card: {
         ...baseStyles.card,
-        ...shimmerStyle,
         width,
         height,
       },
       listing: {
         ...baseStyles.listing,
-        ...shimmerStyle,
         width,
         height,
       },
@@ -126,26 +131,28 @@ export const Skeleton = React.forwardRef<React.ElementRef<typeof View>, Skeleton
 
     if (variant === 'card') {
       return (
-        <View ref={ref} style={[{ width, height }, style]} className={cn(className)}>
-          <View style={[baseStyles.cardImage, { ...shimmerStyle, width: '100%' }]} />
+        <View ref={ref} style={[{ width, height, position: 'relative' }, style]} className={cn(className)}>
+          <View style={[baseStyles.cardImage, { width: '100%' }]} />
           <View style={baseStyles.cardContent}>
-            <View style={[baseStyles.textLine, { ...shimmerStyle, width: '60%' }]} />
-            <View style={[baseStyles.textLine, { ...shimmerStyle, width: '100%' }]} />
-            <View style={[baseStyles.textLine, { ...shimmerStyle, width: '40%' }]} />
+            <View style={[baseStyles.textLine, { width: '60%' }]} />
+            <View style={[baseStyles.textLine, { width: '100%' }]} />
+            <View style={[baseStyles.textLine, { width: '40%' }]} />
           </View>
+          {shimmerOverlay}
         </View>
       );
     }
 
     if (variant === 'listing') {
       return (
-        <View ref={ref} style={[{ width, height }, style]} className={cn(className)}>
-          <View style={[baseStyles.listingImage, { ...shimmerStyle, width: '100%' }]} />
+        <View ref={ref} style={[{ width, height, position: 'relative' }, style]} className={cn(className)}>
+          <View style={[baseStyles.listingImage, { width: '100%' }]} />
           <View style={baseStyles.listingContent}>
-            <View style={[baseStyles.listingTitle, { ...shimmerStyle }]} />
-            <View style={[baseStyles.listingSubtitle, { ...shimmerStyle }]} />
-            <View style={[baseStyles.listingPrice, { ...shimmerStyle }]} />
+            <View style={baseStyles.listingTitle} />
+            <View style={baseStyles.listingSubtitle} />
+            <View style={baseStyles.listingPrice} />
           </View>
+          {shimmerOverlay}
         </View>
       );
     }
@@ -155,11 +162,13 @@ export const Skeleton = React.forwardRef<React.ElementRef<typeof View>, Skeleton
         ref={ref}
         style={[
           variants[variant],
-          { width, height },
+          { width, height, position: 'relative' },
           style,
         ]}
         className={cn(className)}
-      />
+      >
+        {shimmerOverlay}
+      </View>
     );
   }
 );

@@ -3,9 +3,9 @@
  * Cross-platform bottom tab bar for mobile
  */
 
-import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Pressable } from 'react-native';
 import { cn } from '@nyumba254/design-system';
+import * as React from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, type StyleProp, type ViewStyle } from 'react-native';
 
 export interface TabBarItem {
   name: string;
@@ -21,7 +21,7 @@ export interface TabBarProps {
   activeTab: string;
   onTabPress: (name: string) => void;
   className?: string;
-  style?: any;
+  style?: StyleProp<ViewStyle>;
 }
 
 const baseStyles = StyleSheet.create({
@@ -105,7 +105,7 @@ export const TabBar = React.forwardRef<React.ElementRef<typeof View>, TabBarProp
   ) => {
     return (
       <View ref={ref} style={[baseStyles.tabBar, style]} className={cn(className)}>
-        {items.map((item, index) => (
+        {items.map((item) => (
           <TouchableOpacity
             key={item.name}
             onPress={() => onTabPress(item.name)}

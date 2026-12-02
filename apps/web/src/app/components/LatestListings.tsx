@@ -4,9 +4,10 @@
 
 'use client';
 
-import { useState } from 'react';
 import { ListingCard, SkeletonListing, Select } from '@nyumba254/ui';
-import { cn } from '@nyumba254/design-system';
+import { useState } from 'react';
+
+import type { ListingCardData } from '@nyumba254/ui';
 
 const counties = [
   { value: '', label: 'All counties' },
@@ -43,13 +44,12 @@ const areasByCounty: Record<string, Array<{ value: string; label: string }>> = {
   ],
 };
 
-async function getLatestListings(county?: string, area?: string) {
+function getLatestListings(county?: string, area?: string): ListingCardData[] {
   // In production, this would call the API
   // For now, return mock data
-  const mockListings = [
+  const mockListings: ListingCardData[] = [
     {
       id: '1',
-      listing_number: 100004,
       title: 'New 1BR Apartment in Westlands',
       area: 'Westlands',
       county: 'Nairobi',
@@ -58,22 +58,18 @@ async function getLatestListings(county?: string, area?: string) {
       price_frequency: 'month',
       status: 'active',
       listing_photos: [{ url: '/hero-kenya-apartments.jpg', is_cover: true, position: 0 }],
-      listing_videos: [],
       profiles: {
         full_name: 'New Landlord',
         identity_verified: false,
-        verification_status: 'not_started',
         account_type: 'owner',
         verified_role: null,
         page_handle: null,
       },
       public_viewing_fee: 0,
       viewing_fee_status: 'loaded',
-      created_at: new Date().toISOString(),
     },
     {
       id: '2',
-      listing_number: 100005,
       title: 'Fresh 2BR House in Nyali',
       area: 'Nyali',
       county: 'Mombasa',
@@ -82,22 +78,18 @@ async function getLatestListings(county?: string, area?: string) {
       price_frequency: 'month',
       status: 'active',
       listing_photos: [{ url: '/hero-photo-3.jpg', is_cover: true, position: 0 }],
-      listing_videos: [],
       profiles: {
         full_name: 'Coastal Properties',
         identity_verified: true,
-        verification_status: 'verified',
         account_type: 'agent',
         verified_role: 'agent',
         page_handle: 'coastal-properties',
       },
       public_viewing_fee: 1000,
       viewing_fee_status: 'loaded',
-      created_at: new Date(Date.now() - 3600000).toISOString(),
     },
     {
       id: '3',
-      listing_number: 100006,
       title: 'Brand New Boarding Room Milimani',
       area: 'Milimani',
       county: 'Kisumu',
@@ -106,22 +98,18 @@ async function getLatestListings(county?: string, area?: string) {
       price_frequency: 'month',
       status: 'active',
       listing_photos: [{ url: '/hero-photo-4.jpg', is_cover: true, position: 0 }],
-      listing_videos: [],
       profiles: {
         full_name: 'Student Housing Co',
         identity_verified: false,
-        verification_status: 'pending',
         account_type: 'caretaker',
         verified_role: null,
         page_handle: null,
       },
       public_viewing_fee: 300,
       viewing_fee_status: 'loaded',
-      created_at: new Date(Date.now() - 7200000).toISOString(),
     },
     {
       id: '4',
-      listing_number: 100007,
       title: 'New Airbnb in Kilimani',
       area: 'Kilimani',
       county: 'Nairobi',
@@ -130,18 +118,15 @@ async function getLatestListings(county?: string, area?: string) {
       price_frequency: 'night',
       status: 'active',
       listing_photos: [{ url: '/hero-kenya-apartments.jpg', is_cover: true, position: 0 }],
-      listing_videos: [],
       profiles: {
         full_name: 'Holiday Homes KE',
         identity_verified: true,
-        verification_status: 'verified',
         account_type: 'company',
         verified_role: 'company',
         page_handle: 'holiday-homes-ke',
       },
       public_viewing_fee: 0,
       viewing_fee_status: 'loaded',
-      created_at: new Date(Date.now() - 10800000).toISOString(),
     },
   ];
 
@@ -151,33 +136,33 @@ async function getLatestListings(county?: string, area?: string) {
   return filtered;
 }
 
-export async function LatestListings({ initialCounty = '', initialArea = '' }: { initialCounty?: string; initialArea?: string }) {
-  const listings = await getLatestListings(initialCounty, initialArea);
+export function LatestListings({ initialCounty = '', initialArea = '' }: { initialCounty?: string; initialArea?: string }) {
+  const listings = getLatestListings(initialCounty, initialArea);
 
   return (
     <LatestListingsClient initialListings={listings} initialCounty={initialCounty} initialArea={initialArea} />
   );
 }
 
-function LatestListingsClient({ initialListings, initialCounty, initialArea }: { initialListings: any[]; initialCounty?: string; initialArea?: string }) {
-  const [county, setCounty] = useState(initialCounty || '');
-  const [area, setArea] = useState(initialArea || '');
+function LatestListingsClient({ initialListings, initialCounty, initialArea }: { initialListings: ListingCardData[]; initialCounty?: string; initialArea?: string }) {
+  const [county, setCounty] = useState(initialCounty ?? '');
+  const [area, setArea] = useState(initialArea ?? '');
   const [listings, setListings] = useState(initialListings);
   const [loading, setLoading] = useState(false);
 
-  const handleCountyChange = async (newCounty: string) => {
+  const handleCountyChange = (newCounty: string) => {
     setCounty(newCounty);
     setArea('');
     setLoading(true);
-    const newListings = await getLatestListings(newCounty);
+    const newListings = getLatestListings(newCounty);
     setListings(newListings);
     setLoading(false);
   };
 
-  const handleAreaChange = async (newArea: string) => {
+  const handleAreaChange = (newArea: string) => {
     setArea(newArea);
     setLoading(true);
-    const newListings = await getLatestListings(county, newArea);
+    const newListings = getLatestListings(county, newArea);
     setListings(newListings);
     setLoading(false);
   };
@@ -228,7 +213,7 @@ function LatestListingsClient({ initialListings, initialCounty, initialArea }: {
             ))
           ) : (
             <div className="col-span-full text-center py-16">
-              <svg className="w-16 h-16 mx-auto text-[#E0DED8]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="size-16 mx-auto text-[#E0DED8]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
               </svg>
               <p className="mt-4 text-[#6B6A63]">No listings found</p>

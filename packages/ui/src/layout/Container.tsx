@@ -3,16 +3,24 @@
  * Cross-platform layout primitives
  */
 
-import React from 'react';
-import { View, Text, StyleSheet, ScrollView as NativeScrollView, SafeAreaView } from 'react-native';
 import { cn } from '@nyumba254/design-system';
+import * as React from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView as NativeScrollView,
+  SafeAreaView,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 
 export interface ContainerProps {
   children: React.ReactNode;
   size?: 'sm' | 'md' | 'lg' | 'xl' | 'full';
   padding?: 'none' | 'sm' | 'md' | 'lg';
   className?: string;
-  style?: any;
+  style?: StyleProp<ViewStyle>;
 }
 
 const sizeStyles = {
@@ -20,7 +28,7 @@ const sizeStyles = {
   md: { maxWidth: 768 },
   lg: { maxWidth: 1024 },
   xl: { maxWidth: 1280 },
-  full: { maxWidth: 'none' },
+  full: {},
 };
 
 const paddingStyles = {
@@ -73,7 +81,7 @@ export interface StackProps {
   justify?: 'start' | 'center' | 'end' | 'between' | 'around';
   wrap?: boolean;
   className?: string;
-  style?: any;
+  style?: StyleProp<ViewStyle>;
 }
 
 const gapStyles = {
@@ -90,7 +98,7 @@ const alignStyles = {
   center: 'center',
   end: 'flex-end',
   stretch: 'stretch',
-};
+} as const;
 
 const justifyStyles = {
   start: 'flex-start',
@@ -98,12 +106,12 @@ const justifyStyles = {
   end: 'flex-end',
   between: 'space-between',
   around: 'space-around',
-};
+} as const;
 
 const flexDirectionStyles = {
   vertical: 'column',
   horizontal: 'row',
-};
+} as const;
 
 const wrapStyles = {
   true: 'wrap',
@@ -155,7 +163,7 @@ export interface GridProps {
   gap?: 'none' | 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   responsive?: boolean;
   className?: string;
-  style?: any;
+  style?: StyleProp<ViewStyle>;
 }
 
 export const Grid = React.forwardRef<React.ElementRef<typeof View>, GridProps>(
@@ -165,7 +173,7 @@ export const Grid = React.forwardRef<React.ElementRef<typeof View>, GridProps>(
   ) => {
     // For React Native, we use a flat list approach
     // Web version would use CSS Grid
-    const columnWidth = `${100 / columns}%` as const;
+    const columnWidth = responsive ? `${100 / columns}%` as const : '100%';
 
     return (
       <View
@@ -182,7 +190,7 @@ export const Grid = React.forwardRef<React.ElementRef<typeof View>, GridProps>(
         {...props}
       >
         {React.Children.map(children, (child) => {
-          if (React.isValidElement(child)) {
+          if (React.isValidElement<{ style?: StyleProp<ViewStyle> }>(child)) {
             return React.cloneElement(child, {
               style: [
                 { flexGrow: 0, flexShrink: 0, flexBasis: columnWidth, maxWidth: columnWidth },
@@ -205,7 +213,7 @@ export interface SectionProps {
   subtitle?: string;
   action?: React.ReactNode;
   className?: string;
-  style?: any;
+  style?: StyleProp<ViewStyle>;
 }
 
 export const Section = React.forwardRef<React.ElementRef<typeof View>, SectionProps>(
@@ -213,9 +221,11 @@ export const Section = React.forwardRef<React.ElementRef<typeof View>, SectionPr
     { children, title, subtitle, action, className, style, ...props },
     ref
   ) => {
+    const hasHeaderContent = [title, subtitle, action].some(Boolean);
+
     return (
       <View ref={ref} style={[{ paddingVertical: 24 }, style]} className={cn(className)} {...props}>
-        {(title || subtitle || action) && (
+        {hasHeaderContent && (
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 20 }}>
             <View>
               {title && (
@@ -246,7 +256,7 @@ export interface PageShellProps {
   footer?: React.ReactNode;
   sidebar?: React.ReactNode;
   className?: string;
-  style?: any;
+  style?: StyleProp<ViewStyle>;
 }
 
 export const PageShell = React.forwardRef<React.ElementRef<typeof SafeAreaView>, PageShellProps>(
@@ -280,9 +290,9 @@ export interface ScrollViewProps {
   children: React.ReactNode;
   horizontal?: boolean;
   showsScrollIndicator?: boolean;
-  contentContainerStyle?: any;
+  contentContainerStyle?: StyleProp<ViewStyle>;
   className?: string;
-  style?: any;
+  style?: StyleProp<ViewStyle>;
 }
 
 export const ScrollView = React.forwardRef<React.ElementRef<typeof NativeScrollView>, ScrollViewProps>(

@@ -2,14 +2,14 @@
  * Dashboard Overview Screen
  */
 
-import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, StyleSheet, TouchableOpacity, RefreshControl } from 'react-native';
-import { useTheme } from '@nyumba254/ui';
 import { useAuth, useProfile } from '@nyumba254/core';
-import { Card, Button, Chip, Avatar, Badge } from '@nyumba254/ui';
-import { cn } from '@nyumba254/design-system';
+import { useTheme , Button } from '@nyumba254/ui';
+import React, { useState } from 'react';
+import { View, Text, ScrollView, StyleSheet, TouchableOpacity, RefreshControl } from 'react-native';
 
-export default function DashboardOverviewScreen({ navigation }: any) {
+import type { MobileNavigation } from '../../types/navigation';
+
+export default function DashboardOverviewScreen({ navigation }: { navigation: MobileNavigation }) {
   const { theme } = useTheme();
   const { session, user } = useAuth();
   const { data: profile } = useProfile(user?.id);
@@ -34,7 +34,7 @@ export default function DashboardOverviewScreen({ navigation }: any) {
     );
   }
 
-  const displayName = profile?.full_name || user?.user_metadata?.full_name || 'there';
+  const displayName = profile?.full_name ?? user?.user_metadata?.full_name ?? 'there';
   const firstName = displayName.split(' ')[0];
 
   return (
@@ -148,7 +148,13 @@ export default function DashboardOverviewScreen({ navigation }: any) {
   );
 }
 
-function StatCard({ label, value, icon, onPress, color }: any) {
+function StatCard({ label, value, icon, onPress, color }: {
+  label: string;
+  value: string;
+  icon: React.ReactNode;
+  onPress: () => void;
+  color: string;
+}) {
   const { theme } = useTheme();
   return (
     <TouchableOpacity onPress={onPress} activeOpacity={0.8} style={styles.statCard}>
@@ -161,7 +167,13 @@ function StatCard({ label, value, icon, onPress, color }: any) {
   );
 }
 
-function ActionCard({ title, subtitle, icon, badge, onPress }: any) {
+function ActionCard({ title, subtitle, icon, badge, onPress }: {
+  title: string;
+  subtitle: string;
+  icon: React.ReactNode;
+  badge?: number;
+  onPress: () => void;
+}) {
   const { theme } = useTheme();
   return (
     <TouchableOpacity onPress={onPress} activeOpacity={0.8} style={styles.actionCard}>
@@ -182,33 +194,33 @@ function ActionCard({ title, subtitle, icon, badge, onPress }: any) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  content: { padding: 16, paddingBottom: 40, gap: 24 },
-  welcomeHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
-  welcomeInfo: { flex: 1 },
-  welcomeGreeting: { color: '#6B6A63' },
-  welcomeName: { fontFamily: 'PlayfairDisplay_700Bold', fontSize: 24, fontWeight: '600' },
-  statsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  statCard: { flex: 1, minWidth: '45%', padding: 16, borderRadius: 16 },
-  statIcon: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
-  statLabel: { fontSize: 12, marginBottom: 4 },
-  statValue: { fontSize: 28, fontWeight: '700', fontFamily: 'PlayfairDisplay_700Bold' },
-  sectionHeader: { marginBottom: 12 },
-  sectionTitle: { fontFamily: 'PlayfairDisplay_700Bold', fontSize: 20, fontWeight: '600' },
+  actionBadge: { alignItems: 'center', backgroundColor: '#C53030', borderRadius: 9, height: 18, justifyContent: 'center', minWidth: 18, paddingHorizontal: 4, position: 'absolute', right: 8, top: 8 },
+  actionBadgeText: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
+  actionCard: { borderRadius: 16, borderWidth: 1, flex: 1, minWidth: '45%', padding: 16 },
   actionGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  actionCard: { flex: 1, minWidth: '45%', padding: 16, borderRadius: 16, borderWidth: 1 },
-  actionIcon: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
+  actionIcon: { alignItems: 'center', borderRadius: 12, height: 44, justifyContent: 'center', marginBottom: 8, width: 44 },
+  actionSubtitle: { fontSize: 12 },
   actionText: { flex: 1 },
   actionTitle: { fontSize: 14, fontWeight: '600', marginBottom: 2 },
-  actionSubtitle: { fontSize: 12 },
-  actionBadge: { position: 'absolute', top: 8, right: 8, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: '#C53030', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
-  actionBadgeText: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
-  promoCard: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 16, borderWidth: 1 },
-  promoIcon: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  container: { flex: 1 },
+  content: { gap: 24, padding: 16, paddingBottom: 40 },
+  empty: { alignItems: 'center', flex: 1, gap: 12, justifyContent: 'center', padding: 24 },
+  emptySubtitle: { textAlign: 'center' },
+  emptyTitle: { fontSize: 18, fontWeight: '600', textAlign: 'center' },
+  promoCard: { alignItems: 'center', borderRadius: 16, borderWidth: 1, flexDirection: 'row', gap: 12, padding: 16 },
+  promoIcon: { alignItems: 'center', borderRadius: 12, height: 44, justifyContent: 'center', width: 44 },
+  promoSubtitle: { fontSize: 13, marginTop: 2 },
   promoText: { flex: 1 },
   promoTitle: { fontSize: 16, fontWeight: '600' },
-  promoSubtitle: { fontSize: 13, marginTop: 2 },
-  empty: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24, gap: 12 },
-  emptyTitle: { fontSize: 18, fontWeight: '600', textAlign: 'center' },
-  emptySubtitle: { textAlign: 'center' },
+  sectionHeader: { marginBottom: 12 },
+  sectionTitle: { fontFamily: 'PlayfairDisplay_700Bold', fontSize: 20, fontWeight: '600' },
+  statCard: { borderRadius: 16, flex: 1, minWidth: '45%', padding: 16 },
+  statIcon: { alignItems: 'center', borderRadius: 12, height: 44, justifyContent: 'center', marginBottom: 8, width: 44 },
+  statLabel: { fontSize: 12, marginBottom: 4 },
+  statValue: { fontFamily: 'PlayfairDisplay_700Bold', fontSize: 28, fontWeight: '700' },
+  statsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  welcomeGreeting: { color: '#6B6A63' },
+  welcomeHeader: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 },
+  welcomeInfo: { flex: 1 },
+  welcomeName: { fontFamily: 'PlayfairDisplay_700Bold', fontSize: 24, fontWeight: '600' },
 });

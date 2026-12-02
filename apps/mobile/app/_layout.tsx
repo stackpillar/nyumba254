@@ -2,12 +2,12 @@
  * Root Layout - Nyumba254 Mobile App
  */
 
-import { View, StyleSheet } from 'react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { AuthProvider } from '@nyumba254/core';
+import { ThemeProvider, useTheme } from '@nyumba254/ui';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { ThemeProvider, useTheme } from '@nyumba254/ui';
-import { AuthProvider } from '@nyumba254/core';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
 import { Providers } from './providers';
 
 function Shell() {

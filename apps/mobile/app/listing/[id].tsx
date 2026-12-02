@@ -2,20 +2,22 @@
  * Listing Detail Screen
  */
 
+import { useTheme , Button, Badge, Avatar } from '@nyumba254/ui';
 import React, { useState } from 'react';
-import { View, Text, Image, ScrollView, StyleSheet, TouchableOpacity, FlatList, Dimensions } from 'react-native';
-import { useTheme } from '@nyumba254/ui';
-import { Button, Badge, Avatar } from '@nyumba254/ui';
-import { formatPrice, formatRelativeTime } from '@nyumba254/core';
-import { cn } from '@nyumba254/design-system';
+import { View, Text, Image, ScrollView, StyleSheet, TouchableOpacity, FlatList } from 'react-native';
 
-const { width } = Dimensions.get('window');
+import type { MobileNavigation } from '../../types/navigation';
 
-export default function ListingScreen({ route, navigation }: any) {
+export default function ListingScreen({
+  route,
+  navigation,
+}: {
+  navigation: MobileNavigation;
+  route: { params: { id: string } };
+}) {
   const { theme } = useTheme();
   const { id } = route.params;
   const [activeImage, setActiveImage] = useState(0);
-  const [showContact, setShowContact] = useState(false);
 
   // Mock data - in production, fetch from API
   const listing = {
@@ -58,8 +60,8 @@ export default function ListingScreen({ route, navigation }: any) {
     longitude: 36.8219,
   };
 
-  const photos = listing.listing_photos || [];
-  const coverPhoto = photos.find(p => p.is_cover) || photos[0];
+  const photos = listing.listing_photos;
+  const coverPhoto = photos[activeImage] ?? photos[0];
   const isBoarding = listing.category === 'boarding';
   const pricePrefix = isBoarding ? 'From ' : '';
   const freqLabels: Record<string, string> = {
@@ -70,22 +72,12 @@ export default function ListingScreen({ route, navigation }: any) {
     semester: '/semester',
     once: '',
   };
-  const formattedPrice = `${pricePrefix}KES ${Number(listing.price || 0).toLocaleString('en-KE')}${freqLabels[listing.price_frequency] ?? ''}`;
+  const formattedPrice = `${pricePrefix}KES ${Number(listing.price ?? 0).toLocaleString('en-KE')}${freqLabels[listing.price_frequency] ?? ''}`;
 
-  const listedByType = listing.profiles?.account_type || '';
+  const listedByType = listing.profiles?.account_type ?? '';
   const currentRole = listing.profiles?.account_type;
   const roleChanged = !!listedByType && !!currentRole && currentRole !== listedByType;
   const roleVerified = !!listedByType && !roleChanged && listing.profiles?.verified_role === listedByType;
-
-  const roleLabels: Record<string, string> = {
-    buyer: 'Tenant / Buyer',
-    owner: 'Direct from owner',
-    landlord: 'Direct from owner',
-    caretaker: 'Caretaker',
-    agent: 'Agent',
-    company: 'Company',
-    seller: 'Lister',
-  };
 
   const shortRoleLabels: Record<string, string> = {
     buyer: 'Tenant',
@@ -97,11 +89,7 @@ export default function ListingScreen({ route, navigation }: any) {
     seller: 'Lister',
   };
 
-  const roleText = listedByType
-    ? `${roleLabels[listedByType] ?? 'Lister'}${roleChanged ? ' (role changed, not verified)' : roleVerified ? ' · identity checked' : ' (not verified)'}`
-    : 'Lister (not verified)';
-
-  const identityChecked = listing.profiles?.identity_verified === true || listing.profiles?.verification_status === 'verified';
+  const identityChecked = listing.profiles?.identity_verified === true;
 
   const feeLoaded = listing.viewing_fee_status !== 'error' && listing.public_viewing_fee != null;
   const fee = Number(listing.public_viewing_fee) || 0;
@@ -150,7 +138,7 @@ export default function ListingScreen({ route, navigation }: any) {
             style={{ backgroundColor: catColors.bg, borderColor: catColors.border }}
           >
             <Text style={{ color: catColors.text, fontSize: 10.5, fontWeight: '700', fontFamily: 'Inter_700Bold' }}>
-              {categoryLabels[listing.category] || listing.category}
+              {categoryLabels[listing.category] ?? listing.category}
             </Text>
           </Badge>
         </View>
@@ -232,12 +220,12 @@ export default function ListingScreen({ route, navigation }: any) {
           {/* Lister info */}
           <View style={styles.listerRow}>
             <Avatar
-              name={listing.profiles?.full_name || 'Lister'}
+              name={listing.profiles?.full_name ?? 'Lister'}
               size="sm"
               fallbackColor={theme.colors.primary}
             />
             <View style={styles.listerInfo}>
-              <Text style={styles.listerName}>{listing.profiles?.full_name || 'Lister'}</Text>
+              <Text style={styles.listerName}>{listing.profiles?.full_name ?? 'Lister'}</Text>
               <Text style={styles.listerRole}>
                 {listedByType ? `${shortRoleLabels[listedByType] ?? 'Lister'}${roleChanged ? ' · unverified' : roleVerified ? ' · verified' : ''}` : 'Lister'}
                 {identityChecked && <Text style={{ color: theme.colors.primary, marginLeft: 4 }}>✓ Verified</Text>}
@@ -303,7 +291,7 @@ export default function ListingScreen({ route, navigation }: any) {
 
         {/* Actions */}
         <View style={styles.actions}>
-          <Button onPress={() => setShowContact(true)} size="lg" fullWidth>
+          <Button onPress={() => navigation.navigate('DashboardMessages', { listingId: id })} size="lg" fullWidth>
             Message Lister
           </Button>
           <Button variant="outline" size="lg" fullWidth onPress={() => navigation.navigate('ViewingRequest', { listingId: id })}>
@@ -342,107 +330,107 @@ function DetailItem({ label, value }: { label: string; value: React.ReactNode })
 }
 
 const styles = StyleSheet.create({
+  actions: { flexDirection: 'column', gap: 12, marginBottom: 24 },
+  amenitiesGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  amenityChip: { backgroundColor: '#FFFFFF', borderColor: '#E0DED8', borderRadius: 20, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 8 },
+  amenityText: { color: '#4A4A46', fontSize: 13 },
+  categoryBadge: {
+    bottom: 12,
+    left: 12,
+    position: 'absolute',
+    zIndex: 2,
+  },
   container: { flex: 1 },
   content: { paddingBottom: 100 },
+  description: { color: '#4A4A46', fontSize: 15, lineHeight: 24 },
+  detailItem: { flex: 1, minWidth: '45%' },
+  detailLabel: { fontSize: 12, marginBottom: 4 },
+  detailValue: { fontSize: 16, fontWeight: '600' },
+  details: { padding: 16 },
+  detailsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
+  featuredBadge: {
+    left: 12,
+    position: 'absolute',
+    top: 12,
+    zIndex: 2,
+  },
   gallery: {
-    width: '100%',
     aspectRatio: 4 / 3,
     backgroundColor: '#EDECE6',
     position: 'relative',
+    width: '100%',
   },
   galleryImage: {
-    width: '100%',
     height: '100%',
+    width: '100%',
   },
-  categoryBadge: {
-    position: 'absolute',
-    bottom: 12,
-    left: 12,
-    zIndex: 2,
-  },
-  featuredBadge: {
-    position: 'absolute',
-    top: 12,
-    left: 12,
-    zIndex: 2,
-  },
+  listerInfo: { flex: 1 },
+  listerName: { fontSize: 16, fontWeight: '600' },
+  listerRole: { color: '#6B6A63', fontSize: 13, marginTop: 2 },
+  listerRow: { alignItems: 'center', borderTopColor: '#E0DED8', borderTopWidth: 1, flexDirection: 'row', gap: 12, paddingTop: 12 },
+  locationIcon: { fontSize: 14 },
+  locationRow: { alignItems: 'center', flexDirection: 'row', gap: 6, marginBottom: 8 },
+  locationText: { color: '#6B6A63', fontSize: 14, fontWeight: '600' },
   navButton: {
-    position: 'absolute',
-    top: '50%',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255,255,255,0.9)',
+    borderRadius: 24,
+    height: 48,
+    justifyContent: 'center',
     left: 12,
     marginTop: -24,
+    position: 'absolute',
+    top: '50%',
     width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: 'rgba(255,255,255,0.9)',
-    justifyContent: 'center',
-    alignItems: 'center',
     zIndex: 2,
   },
   navButtonRight: {
     left: 'auto',
     right: 12,
   },
-  thumbnailStrip: {
-    position: 'absolute',
-    bottom: 12,
-    left: 0,
-    right: 0,
-    paddingHorizontal: 12,
-    flexDirection: 'row',
-    gap: 8,
-    zIndex: 2,
-  },
+  price: { color: '#085041', fontFamily: 'PlayfairDisplay_700Bold', fontSize: 28, fontWeight: '700' },
+  priceLabel: { color: '#6B6A63', fontSize: 14, marginBottom: 4 },
+  priceSection: { borderBottomColor: '#E0DED8', borderBottomWidth: 1, marginBottom: 16, paddingBottom: 16 },
+  section: { marginBottom: 24 },
+  sectionTitle: { fontFamily: 'PlayfairDisplay_700Bold', fontSize: 20, fontWeight: '600', marginBottom: 12 },
+  shareButtons: { flexDirection: 'row', gap: 12 },
   thumbnail: {
-    width: 64,
-    height: 40,
-    borderRadius: 8,
-    overflow: 'hidden',
-    borderWidth: 2,
     borderColor: 'rgba(255,255,255,0.5)',
+    borderRadius: 8,
+    borderWidth: 2,
+    height: 40,
+    overflow: 'hidden',
+    width: 64,
   },
   thumbnailActive: {
     borderColor: '#0F6E56',
   },
   thumbnailImage: {
-    width: '100%',
     height: '100%',
+    width: '100%',
   },
-  viewingFeeBadge: {
-    position: 'absolute',
+  thumbnailStrip: {
     bottom: 12,
+    flexDirection: 'row',
+    gap: 8,
+    left: 0,
+    paddingHorizontal: 12,
+    position: 'absolute',
+    right: 0,
+    zIndex: 2,
+  },
+  title: { fontFamily: 'PlayfairDisplay_700Bold', fontSize: 24, fontWeight: '700', marginBottom: 12 },
+  titleSection: { marginBottom: 16 },
+  viewingFeeBadge: {
+    bottom: 12,
+    position: 'absolute',
     right: 12,
     zIndex: 2,
   },
-  details: { padding: 16 },
-  titleSection: { marginBottom: 16 },
-  locationRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 },
-  locationIcon: { fontSize: 14 },
-  locationText: { fontSize: 14, color: '#6B6A63', fontWeight: '600' },
-  title: { fontFamily: 'PlayfairDisplay_700Bold', fontSize: 24, fontWeight: '700', marginBottom: 12 },
-  listerRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#E0DED8' },
-  listerInfo: { flex: 1 },
-  listerName: { fontSize: 16, fontWeight: '600' },
-  listerRole: { fontSize: 13, color: '#6B6A63', marginTop: 2 },
-  priceSection: { marginBottom: 16, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: '#E0DED8' },
-  priceLabel: { fontSize: 14, color: '#6B6A63', marginBottom: 4 },
-  price: { fontFamily: 'PlayfairDisplay_700Bold', fontSize: 28, fontWeight: '700', color: '#085041' },
-  viewingFeeSection: { marginBottom: 24, padding: 16, borderRadius: 12, borderWidth: 1, borderColor: '#E0DED8', backgroundColor: '#F7F6F2' },
-  viewingFeeRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  viewingFeeIcon: { width: 40, height: 40, borderRadius: 10, justifyContent: 'center', alignItems: 'center' },
-  viewingFeeLabel: { fontSize: 13, color: '#6B6A63', marginBottom: 2 },
+  viewingFeeIcon: { alignItems: 'center', borderRadius: 10, height: 40, justifyContent: 'center', width: 40 },
+  viewingFeeLabel: { color: '#6B6A63', fontSize: 13, marginBottom: 2 },
+  viewingFeeNote: { color: '#6B6A63', fontSize: 12, marginTop: 8 },
+  viewingFeeRow: { alignItems: 'center', flexDirection: 'row', gap: 12 },
+  viewingFeeSection: { backgroundColor: '#F7F6F2', borderColor: '#E0DED8', borderRadius: 12, borderWidth: 1, marginBottom: 24, padding: 16 },
   viewingFeeValue: { fontSize: 16, fontWeight: '600' },
-  viewingFeeNote: { fontSize: 12, color: '#6B6A63', marginTop: 8 },
-  section: { marginBottom: 24 },
-  sectionTitle: { fontFamily: 'PlayfairDisplay_700Bold', fontSize: 20, fontWeight: '600', marginBottom: 12 },
-  description: { fontSize: 15, lineHeight: 24, color: '#4A4A46' },
-  detailsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
-  amenitiesGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  amenityChip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 20, borderWidth: 1, borderColor: '#E0DED8', backgroundColor: '#FFFFFF' },
-  amenityText: { fontSize: 13, color: '#4A4A46' },
-  actions: { flexDirection: 'column', gap: 12, marginBottom: 24 },
-  shareButtons: { flexDirection: 'row', gap: 12 },
-  detailItem: { flex: 1, minWidth: '45%' },
-  detailLabel: { fontSize: 12, marginBottom: 4 },
-  detailValue: { fontSize: 16, fontWeight: '600' },
 });

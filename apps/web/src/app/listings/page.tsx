@@ -4,9 +4,12 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
 import { ListingCard, SearchBox, Select, SkeletonListing, Button } from '@nyumba254/ui';
-import { cn } from '@nyumba254/design-system';
+import { useState, useEffect, useMemo } from 'react';
+
+import type { ListingCardData } from '@nyumba254/ui';
+
+type MockListing = ListingCardData & { details?: { bedrooms?: number } };
 
 const categories = [
   { value: '', label: 'All categories' },
@@ -73,14 +76,13 @@ export default function ListingsPage() {
     beds: '',
     sort: '',
   });
-  const [listings, setListings] = useState<any[]>([]);
+  const [listings, setListings] = useState<ListingCardData[]>([]);
   const [loading, setLoading] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
-  const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
 
   // Mock data for now
-  const mockListings = [
+  const mockListings = useMemo<MockListing[]>(() => [
     {
       id: '1',
       listing_number: 100001,
@@ -182,20 +184,19 @@ export default function ListingsPage() {
       viewing_fee_status: 'loaded',
       created_at: new Date().toISOString(),
     },
-  ];
+  ], []);
 
-  const handleSearch = () => {
-    setPage(1);
+  const handleSearch = (searchQuery = query, activeFilters = filters) => {
     setLoading(true);
     // In production, call API
     setTimeout(() => {
       let filtered = mockListings;
-      if (query) filtered = filtered.filter(l => l.title.toLowerCase().includes(query.toLowerCase()));
-      if (filters.category) filtered = filtered.filter(l => l.category === filters.category);
-      if (filters.frequency) filtered = filtered.filter(l => l.price_frequency === filters.frequency);
-      if (filters.county) filtered = filtered.filter(l => l.county === filters.county);
-      if (filters.maxPrice) filtered = filtered.filter(l => l.price <= Number(filters.maxPrice));
-      if (filters.beds) filtered = filtered.filter(l => l.details?.bedrooms === Number(filters.beds));
+      if (searchQuery) filtered = filtered.filter(l => l.title.toLowerCase().includes(searchQuery.toLowerCase()));
+      if (activeFilters.category) filtered = filtered.filter(l => l.category === activeFilters.category);
+      if (activeFilters.frequency) filtered = filtered.filter(l => l.price_frequency === activeFilters.frequency);
+      if (activeFilters.county) filtered = filtered.filter(l => l.county === activeFilters.county);
+      if (activeFilters.maxPrice) filtered = filtered.filter(l => l.price <= Number(activeFilters.maxPrice));
+      if (activeFilters.beds) filtered = filtered.filter(l => l.details?.bedrooms === Number(activeFilters.beds));
       setListings(filtered);
       setHasMore(false);
       setLoading(false);
@@ -203,12 +204,17 @@ export default function ListingsPage() {
   };
 
   useEffect(() => {
-    handleSearch();
-  }, []);
+    setLoading(true);
+    const timer = setTimeout(() => {
+      setListings(mockListings);
+      setHasMore(false);
+      setLoading(false);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [mockListings]);
 
   const handleLoadMore = () => {
-    setPage(prev => prev + 1);
-    // Load more logic
+    setHasMore(false);
   };
 
   return (
@@ -314,15 +320,25 @@ export default function ListingsPage() {
             ))
           ) : (
             <div className="col-span-full text-center py-16">
-              <svg className="w-16 h-16 mx-auto text-[#E0DED8]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="size-16 mx-auto text-[#E0DED8]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
               </svg>
               <p className="mt-4 text-[#6B6A63] text-lg">No listings found</p>
               <p className="text-[#6B6A63] mt-2">Try adjusting your filters or search terms</p>
               <Button variant="outline" className="mt-6" onPress={() => {
+                const clearedFilters = {
+                  category: '',
+                  frequency: '',
+                  county: '',
+                  area: '',
+                  minPrice: '',
+                  maxPrice: '',
+                  beds: '',
+                  sort: '',
+                };
                 setQuery('');
-                setFilters({ category: '', frequency: '', county: '', area: '', minPrice: '', maxPrice: '', beds: '', sort: '' });
-                handleSearch();
+                setFilters(clearedFilters);
+                handleSearch('', clearedFilters);
               }}>
                 Clear all filters
               </Button>

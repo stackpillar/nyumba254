@@ -4,10 +4,10 @@
 
 'use client';
 
+import { configureSupabaseClient, createSupabaseClient } from '@nyumba254/core';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { configureSupabaseClient, createSupabaseClient } from '@nyumba254/core';
 
 function configureNativeClient() {
   const client = createSupabaseClient({

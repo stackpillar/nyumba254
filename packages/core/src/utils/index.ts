@@ -142,7 +142,7 @@ export const throttle = <T extends (...args: unknown[]) => unknown>(
   };
 };
 
-export const classNames = (...classes: (string | boolean | undefined | null)[]): string => {
+export const classNames = (...classes: Array<string | boolean | undefined | null>): string => {
   return classes.filter(Boolean).join(' ');
 };
 

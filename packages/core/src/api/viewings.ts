@@ -3,11 +3,11 @@
  */
 
 import { getBrowserClient } from '../lib/supabase';
+
 import type { Database } from '../types/database';
 
 export type ViewingRequest = Database['public']['Tables']['viewing_requests']['Row'];
 type ViewingRequestInsert = Database['public']['Tables']['viewing_requests']['Insert'];
-type ViewingRequestUpdate = Database['public']['Tables']['viewing_requests']['Update'];
 
 export async function createViewingRequest(request: {
   listing_id: string;
@@ -35,7 +35,7 @@ export async function createViewingRequest(request: {
     status: 'pending',
   } satisfies ViewingRequestInsert;
 
-  const { error } = await getBrowserClient()
+  const { error } = await client
     .from('viewing_requests')
     .insert(insertData);
 

@@ -8,6 +8,7 @@ import {
   createServerClient as createSupabaseServerClient,
   type CookieOptions,
 } from '@supabase/ssr';
+
 import type { Database } from '@nyumba254/core';
 
 const SUPABASE_URL = process.env['NEXT_PUBLIC_SUPABASE_URL'] ?? 'https://vliuuloyfhyxcsuchpss.supabase.co';
@@ -36,7 +37,7 @@ export function createClient() {
  */
 export function createServerClient(
   cookieStore: {
-    getAll: () => { name: string; value: string }[];
+    getAll: () => Array<{ name: string; value: string }>;
     set: (name: string, value: string, options?: CookieOptions) => void;
     delete: (name: string) => void;
   }
@@ -44,7 +45,7 @@ export function createServerClient(
   return createSupabaseServerClient<Database>(SUPABASE_URL, SUPABASE_ANON_KEY, {
     cookies: {
       getAll: () => cookieStore.getAll(),
-      setAll(cookiesToSet: { name: string; value: string; options: CookieOptions }[]) {
+      setAll(cookiesToSet: Array<{ name: string; value: string; options: CookieOptions }>) {
         try {
           cookiesToSet.forEach(({ name, value, options }) => {
             cookieStore.set(name, value, options);

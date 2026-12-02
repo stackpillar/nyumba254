@@ -4,7 +4,6 @@
 
 'use client';
 
-import { cn } from '@nyumba254/design-system';
 
 export function Footer() {
   const currentYear = new Date().getFullYear();
@@ -16,8 +15,8 @@ export function Footer() {
           {/* Brand */}
           <div className="lg:col-span-2">
             <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center">
-                <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <div className="size-10 rounded-xl bg-white/10 flex items-center justify-center">
+                <svg className="size-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
                   <polyline points="9 22 9 12 15 12 15 22" />
                 </svg>
@@ -28,35 +27,35 @@ export function Footer() {
               Find and list property across Kenya. Open to buyers, owners, caretakers, agents, and companies, with no deal commission from Nyumba254.
             </p>
             <div className="flex gap-3">
-              <a href="https://wa.me/254739348560" target="_blank" rel="noopener" aria-label="WhatsApp" className="w-10 h-10 rounded-lg bg-white/10 flex items-center justify-center hover:bg-[#0F6E56] transition-colors">
-                <svg className="w-5 h-5 text-white/70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <a href="https://wa.me/254739348560" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" className="size-10 rounded-lg bg-white/10 flex items-center justify-center hover:bg-[#0F6E56] transition-colors">
+                <svg className="size-5 text-white/70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z" />
                 </svg>
               </a>
-              <a href="https://www.instagram.com/nyumba.254" target="_blank" rel="noopener" aria-label="Instagram" className="w-10 h-10 rounded-lg bg-white/10 flex items-center justify-center hover:bg-[#0F6E56] transition-colors">
-                <svg className="w-5 h-5 text-white/70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <a href="https://www.instagram.com/nyumba.254" target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="size-10 rounded-lg bg-white/10 flex items-center justify-center hover:bg-[#0F6E56] transition-colors">
+                <svg className="size-5 text-white/70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <rect x="2" y="2" width="20" height="20" rx="5" />
                   <circle cx="12" cy="12" r="4" />
                   <circle cx="17.5" cy="6.5" r="1" fill="currentColor" />
                 </svg>
               </a>
-              <a href="https://www.facebook.com/share/1EdzJKujSK/" target="_blank" rel="noopener" aria-label="Facebook" className="w-10 h-10 rounded-lg bg-white/10 flex items-center justify-center hover:bg-[#0F6E56] transition-colors">
-                <svg className="w-5 h-5 text-white/70" fill="currentColor" viewBox="0 0 24 24">
+              <a href="https://www.facebook.com/share/1EdzJKujSK/" target="_blank" rel="noopener noreferrer" aria-label="Facebook" className="size-10 rounded-lg bg-white/10 flex items-center justify-center hover:bg-[#0F6E56] transition-colors">
+                <svg className="size-5 text-white/70" fill="currentColor" viewBox="0 0 24 24">
                   <path d="M18 2h-3a5 5 0 00-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 011-1h3z" />
                 </svg>
               </a>
-              <a href="https://www.tiktok.com/@nyumba.254" target="_blank" rel="noopener" aria-label="TikTok" className="w-10 h-10 rounded-lg bg-white/10 flex items-center justify-center hover:bg-[#0F6E56] transition-colors">
-                <svg className="w-5 h-5 text-white/70" fill="currentColor" viewBox="0 0 24 24">
+              <a href="https://www.tiktok.com/@nyumba.254" target="_blank" rel="noopener noreferrer" aria-label="TikTok" className="size-10 rounded-lg bg-white/10 flex items-center justify-center hover:bg-[#0F6E56] transition-colors">
+                <svg className="size-5 text-white/70" fill="currentColor" viewBox="0 0 24 24">
                   <path d="M12 2C8 7 5 11 5 14.5a7 7 0 0014 0C19 11 16 7 12 2z" />
                 </svg>
               </a>
-              <a href="https://x.com/Nyumba254" target="_blank" rel="noopener" aria-label="X (Twitter)" className="w-10 h-10 rounded-lg bg-white/10 flex items-center justify-center hover:bg-[#0F6E56] transition-colors">
-                <svg className="w-5 h-5 text-white/70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <a href="https://x.com/Nyumba254" target="_blank" rel="noopener noreferrer" aria-label="X (Twitter)" className="size-10 rounded-lg bg-white/10 flex items-center justify-center hover:bg-[#0F6E56] transition-colors">
+                <svg className="size-5 text-white/70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4l16 16M20 4L4 20" />
                 </svg>
               </a>
-              <a href="mailto:hello@nyumba254.co.ke" aria-label="Email" className="w-10 h-10 rounded-lg bg-white/10 flex items-center justify-center hover:bg-[#0F6E56] transition-colors">
-                <svg className="w-5 h-5 text-white/70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <a href="mailto:hello@nyumba254.co.ke" aria-label="Email" className="size-10 rounded-lg bg-white/10 flex items-center justify-center hover:bg-[#0F6E56] transition-colors">
+                <svg className="size-5 text-white/70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
                 </svg>
               </a>

@@ -3,7 +3,7 @@
  * Cross-platform React components for web and mobile
  */
 
-/// <reference path="./react-native-web.d.ts" />
+import type {} from './react-native-web';
 
 export * from './primitives';
 export * from './composites';

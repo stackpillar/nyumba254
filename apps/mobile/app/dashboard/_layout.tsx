@@ -2,10 +2,9 @@
  * Dashboard Layout
  */
 
-import React from 'react';
-import { View, StyleSheet } from 'react-native';
-import { Stack } from 'expo-router';
 import { useTheme } from '@nyumba254/ui';
+import { Stack } from 'expo-router';
+import React from 'react';
 
 export default function DashboardLayout() {
   const { theme } = useTheme();

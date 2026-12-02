@@ -2,7 +2,7 @@
  * Composites - Barrel Export
  */
 
-export { ListingCard } from './ListingCard';
+export { ListingCard, type ListingCardData } from './ListingCard';
 export { CategoryCard } from './CategoryCard';
 export { SearchBox } from './SearchBox';
 export { NavBar } from './NavBar';

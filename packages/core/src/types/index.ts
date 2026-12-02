@@ -8,9 +8,12 @@ import type { Database } from './database';
 export type Listing = Database['public']['Tables']['listings']['Row'];
 
 export interface ListingWithRelations extends Listing {
-  listing_photos?: Database['public']['Tables']['listing_photos']['Row'][];
-  listing_videos?: Database['public']['Tables']['listing_videos']['Row'][];
-  profiles?: Database['public']['Views']['public_account_profiles']['Row'] | null;
+  listing_photos?: Array<Database['public']['Tables']['listing_photos']['Row']>;
+  listing_videos?: Array<Database['public']['Tables']['listing_videos']['Row']>;
+  profiles?: Pick<
+    Database['public']['Views']['public_account_profiles']['Row'],
+    'id' | 'full_name' | 'identity_verified' | 'account_type' | 'verified_role' | 'page_handle' | 'page_visibility'
+  > | null;
   public_viewing_fee?: number | null;
   viewing_fee_status?: 'loaded' | 'error';
   [key: string]: unknown;

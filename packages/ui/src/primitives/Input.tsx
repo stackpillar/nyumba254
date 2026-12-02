@@ -3,9 +3,9 @@
  * Cross-platform text input with consistent styling
  */
 
-import React from 'react';
-import { TextInput, Text, StyleSheet, View, type TextInputProps } from 'react-native';
 import { cn } from '@nyumba254/design-system';
+import * as React from 'react';
+import { TextInput, Text, StyleSheet, View, type TextInputProps, type StyleProp, type ViewStyle } from 'react-native';
 
 export interface InputProps extends Omit<TextInputProps, 'style'> {
   label?: string;
@@ -18,7 +18,7 @@ export interface InputProps extends Omit<TextInputProps, 'style'> {
   disabled?: boolean;
   required?: boolean;
   focused?: boolean;
-  style?: any;
+  style?: StyleProp<ViewStyle>;
   className?: string;
 }
 
@@ -110,9 +110,10 @@ export const Input = React.forwardRef<React.ElementRef<typeof TextInput>, InputP
     const borderColor = error ? '#C53030' : focused ? '#0F6E56' : '#E0DED8';
 
     const backgroundColor = disabled ? '#F7F6F2' : '#FFFFFF';
+    const helperMessage = error?.trim() ? error : helperText;
 
     return (
-      <View style={[baseStyles.container, fullWidth && { width: '100%' }, style]}>
+      <View style={[baseStyles.container, fullWidth && { width: '100%' }, style]} className={cn(className)}>
         {label && (
           <Text style={baseStyles.label}>
             {label}
@@ -139,9 +140,9 @@ export const Input = React.forwardRef<React.ElementRef<typeof TextInput>, InputP
           />
           {rightIcon && <View style={baseStyles.icon}>{rightIcon}</View>}
         </View>
-        {(error || helperText) && (
+        {helperMessage && (
           <Text style={[baseStyles.helperText, error ? baseStyles.errorText : baseStyles.helperTextNormal]}>
-            {error || helperText}
+            {helperMessage}
           </Text>
         )}
       </View>

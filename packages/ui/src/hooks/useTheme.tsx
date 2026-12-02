@@ -1,4 +1,4 @@
-import React, { createContext, useContext, type ReactNode } from 'react';
+import * as React from 'react';
 import { useColorScheme } from 'react-native';
 
 const themes = {
@@ -36,9 +36,9 @@ type ThemeContextValue = {
   theme: { dark: boolean; colors: (typeof themes)['light'] | (typeof themes)['dark'] };
 };
 
-const ThemeContext = createContext<ThemeContextValue | null>(null);
+const ThemeContext = React.createContext<ThemeContextValue | null>(null);
 
-export function ThemeProvider({ children }: { children: ReactNode }) {
+export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const colorScheme = useColorScheme();
   const dark = colorScheme === 'dark';
   const theme = { dark, colors: dark ? themes.dark : themes.light };
@@ -46,7 +46,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 }
 
 export function useTheme(): ThemeContextValue {
-  const value = useContext(ThemeContext);
+  const value = React.useContext(ThemeContext);
   if (!value) throw new Error('useTheme must be used within ThemeProvider');
   return value;
 }

@@ -48,7 +48,7 @@ export function cva(
       for (const [variantKey, defaultValue] of Object.entries(config.defaultVariants)) {
         if (!props || props[variantKey] === undefined) {
           const variantMap = config.variants?.[variantKey];
-          if (variantMap && variantMap[defaultValue]) {
+          if (variantMap?.[defaultValue]) {
             className += ` ${variantMap[defaultValue]}`;
           }
         }

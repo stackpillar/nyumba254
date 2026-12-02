@@ -2,17 +2,18 @@
  * Home Screen
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
-import { FlatList, Image as RNImage, RefreshControl, View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
-import { useTheme } from '@nyumba254/ui';
-import { ListingCard, CategoryCard, SearchBox, SkeletonListing, Button, Chip } from '@nyumba254/ui';
-import { getLatestListings } from '@nyumba254/core';
+import { getLatestListings, type EnrichedListing } from '@nyumba254/core';
 import { CATEGORIES } from '@nyumba254/core';
-import { cn } from '@nyumba254/design-system';
+import { useTheme , ListingCard, SkeletonListing, Button, Chip } from '@nyumba254/ui';
+import React, { useCallback, useEffect, useState } from 'react';
+import { FlatList, RefreshControl, View, Text, StyleSheet } from 'react-native';
 
-export default function HomeScreen({ navigation }: any) {
+
+import type { MobileNavigation } from '../../../types/navigation';
+
+export default function HomeScreen({ navigation }: { navigation: MobileNavigation }) {
   const { theme } = useTheme();
-  const [rows, setRows] = useState<any[] | null>(null);
+  const [rows, setRows] = useState<EnrichedListing[] | null>(null);
   const [offline, setOffline] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -28,7 +29,7 @@ export default function HomeScreen({ navigation }: any) {
   }, []);
 
   useEffect(() => {
-    load();
+    void load();
   }, [load]);
 
   if (!rows) {
@@ -54,10 +55,9 @@ export default function HomeScreen({ navigation }: any) {
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
-            onRefresh={async () => {
+            onRefresh={() => {
               setRefreshing(true);
-              await load();
-              setRefreshing(false);
+              void load().finally(() => setRefreshing(false));
             }}
             tintColor={theme.colors.primary}
           />
@@ -65,7 +65,9 @@ export default function HomeScreen({ navigation }: any) {
         ListHeaderComponent={
           <View style={styles.header}>
             <View style={styles.headerTop}>
-              <RNImage source={require('../../assets/icon.png')} style={styles.logo} resizeMode="contain" />
+              <View style={[styles.logo, { backgroundColor: theme.colors.primary }]}>
+                <Text style={styles.logoLetter}>N</Text>
+              </View>
               <Text style={[styles.title, { color: theme.colors.text }]}>Nyumba254</Text>
             </View>
             <Text style={[styles.subtitle, { color: theme.colors.mutedForeground }]}>Find homes in Kenya and see who is behind each listing.</Text>
@@ -83,7 +85,7 @@ export default function HomeScreen({ navigation }: any) {
               <View style={[styles.offlineBanner, { backgroundColor: theme.colors.amber + '20', borderColor: theme.colors.amber }]}>
                 <Text style={{ color: theme.colors.amber, fontWeight: '600' }}>You are offline</Text>
                 <Text style={{ color: theme.colors.amber, fontSize: 13 }}>Showing your last saved results.</Text>
-                <Button title="Retry" variant="outline" size="sm" onPress={load} />
+                <Button title="Retry" variant="outline" size="sm" onPress={() => void load()} />
               </View>
             )}
             <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>Recently added</Text>
@@ -91,7 +93,7 @@ export default function HomeScreen({ navigation }: any) {
         }
         renderItem={({ item }) => (
           <ListingCard
-          listing={item}
+            listing={item}
             onPress={() => navigation.navigate('Listing', { id: item.id })}
           />
         )}
@@ -106,16 +108,17 @@ export default function HomeScreen({ navigation }: any) {
 }
 
 const styles = StyleSheet.create({
+  categories: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 },
   container: { flex: 1 },
+  empty: { alignItems: 'center', padding: 40 },
+  header: { marginBottom: 12 },
+  headerTop: { alignItems: 'center', flexDirection: 'row', gap: 10, marginBottom: 8 },
   list: { flex: 1 },
   listContent: { padding: 16 },
-  header: { marginBottom: 12 },
-  headerTop: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 },
-  logo: { width: 36, height: 36, borderRadius: 8 },
-  title: { fontFamily: 'PlayfairDisplay_700Bold', fontSize: 24, fontWeight: '600' },
-  subtitle: { marginBottom: 12 },
-  categories: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 },
-  offlineBanner: { padding: 12, borderRadius: 10, marginBottom: 12, gap: 8, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' },
+  logo: { alignItems: 'center', borderRadius: 8, height: 36, justifyContent: 'center', width: 36 },
+  logoLetter: { color: '#FFFFFF', fontSize: 20, fontWeight: '700' },
+  offlineBanner: { alignItems: 'center', borderRadius: 10, flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12, padding: 12 },
   sectionTitle: { fontFamily: 'PlayfairDisplay_700Bold', fontSize: 20, fontWeight: '600', marginBottom: 8 },
-  empty: { padding: 40, alignItems: 'center' },
+  subtitle: { marginBottom: 12 },
+  title: { fontFamily: 'PlayfairDisplay_700Bold', fontSize: 24, fontWeight: '600' },
 });

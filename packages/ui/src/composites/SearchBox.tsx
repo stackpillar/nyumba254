@@ -3,11 +3,11 @@
  * Hero search box with filters
  */
 
-import React from 'react';
-import { View, Text, TextInput, StyleSheet, TouchableOpacity, ScrollView, Modal } from 'react-native';
-import { Select } from '../primitives/Select';
-import { Button } from '../primitives/Button';
 import { cn } from '@nyumba254/design-system';
+import * as React from 'react';
+import { View, Text, TextInput, StyleSheet, TouchableOpacity, type StyleProp, type ViewStyle } from 'react-native';
+
+import { Select } from '../primitives/Select';
 
 export interface SearchBoxProps {
   query: string;
@@ -28,7 +28,7 @@ export interface SearchBoxProps {
   onToggleFilters?: () => void;
   placeholder?: string;
   className?: string;
-  style?: any;
+  style?: StyleProp<ViewStyle>;
 }
 
 const baseStyles = StyleSheet.create({
@@ -235,7 +235,16 @@ export const SearchBox = React.forwardRef<React.ElementRef<typeof View>, SearchB
     },
     ref
   ) => {
-    const [showFilters, setShowFilters] = React.useState(false);
+    const [internalShowFilters, setInternalShowFilters] = React.useState(false);
+    const showFilters = onToggleFilters ? showMoreFilters : internalShowFilters;
+
+    const toggleFilters = () => {
+      if (onToggleFilters) {
+        onToggleFilters();
+        return;
+      }
+      setInternalShowFilters((isOpen) => !isOpen);
+    };
 
     return (
       <View ref={ref} style={[baseStyles.container, style]} className={cn(className)}>
@@ -261,7 +270,7 @@ export const SearchBox = React.forwardRef<React.ElementRef<typeof View>, SearchB
 
         <TouchableOpacity
           style={baseStyles.moreFiltersButton}
-          onPress={onToggleFilters || (() => setShowFilters(!showFilters))}
+          onPress={toggleFilters}
           activeOpacity={0.8}
         >
           <Text style={baseStyles.moreFiltersText}>

@@ -3,41 +3,46 @@
  * Main property listing card used across web and mobile
  */
 
-import React from 'react';
-import { View, Text, Image, StyleSheet, TouchableOpacity, type ViewStyle } from 'react-native';
-import type { StyleProp } from 'react-native';
-import { Card } from '../primitives/Card';
-import { Badge } from '../primitives/Badge';
-import { Avatar } from '../primitives/Avatar';
-import { formatPrice, formatRelativeTime, getInitials } from '@nyumba254/core/utils';
 import { cn } from '@nyumba254/design-system';
+import * as React from 'react';
+import { View, Text, Image, StyleSheet, TouchableOpacity, type StyleProp, type ViewStyle } from 'react-native';
+
+import { Avatar } from '../primitives/Avatar';
+import { Badge } from '../primitives/Badge';
+import { Card } from '../primitives/Card';
+
+import type { ListingWithRelations } from '@nyumba254/core';
+
+type ListingCardPhoto = Pick<
+  NonNullable<ListingWithRelations['listing_photos']>[number],
+  'url'
+> &
+  Partial<Pick<NonNullable<ListingWithRelations['listing_photos']>[number], 'is_cover' | 'position'>>;
+
+type ListingCardProfile = Pick<
+  NonNullable<ListingWithRelations['profiles']>,
+  'full_name' | 'identity_verified' | 'account_type' | 'verified_role' | 'page_handle'
+>;
+
+export type ListingCardData = Pick<ListingWithRelations, 'id' | 'title' | 'area' | 'price'> &
+  Partial<
+    Pick<
+      ListingWithRelations,
+      | 'county'
+      | 'category'
+      | 'price_frequency'
+      | 'status'
+      | 'is_featured'
+      | 'public_viewing_fee'
+      | 'viewing_fee_status'
+    >
+  > & {
+    listing_photos?: ListingCardPhoto[];
+    profiles?: ListingCardProfile | null;
+  };
 
 export interface ListingCardProps {
-  listing: {
-    id: string;
-    listing_number: number;
-    title: string;
-    area: string;
-    county?: string;
-    category: string;
-    price: number;
-    price_frequency: string;
-    status: string;
-    is_featured?: boolean;
-    listing_photos?: Array<{ url: string; is_cover?: boolean; position?: number }>;
-    listing_videos?: Array<{ id: string }>;
-    profiles?: {
-      full_name?: string;
-      identity_verified?: boolean;
-      verification_status?: string;
-      account_type?: string;
-      verified_role?: string;
-      page_handle?: string;
-    } | null;
-    public_viewing_fee?: number | null;
-    viewing_fee_status?: 'loaded' | 'error';
-    created_at: string;
-  };
+  listing: ListingCardData;
   className?: string;
   style?: StyleProp<ViewStyle>;
   variant?: 'default' | 'compact' | 'featured';
@@ -305,16 +310,18 @@ export const ListingCard = React.forwardRef<React.ComponentRef<typeof Card>, Lis
     ref
   ) => {
     const coverPhoto = getCoverPhoto(listing.listing_photos);
-    const catColors = categoryColors[listing.category] ?? {
+    const category = listing.category ?? '';
+    const priceFrequency = listing.price_frequency ?? '';
+    const catColors = categoryColors[category] ?? {
       bg: '#0F6E56',
       text: '#FFFFFF',
     };
-    const isBoarding = listing.category === 'boarding';
+    const isBoarding = category === 'boarding';
     const pricePrefix = isBoarding ? 'From ' : '';
-    const formattedPrice = `${pricePrefix}KES ${Number(listing.price || 0).toLocaleString('en-KE')}${freqLabels[listing.price_frequency] ?? ''}`;
+    const formattedPrice = `${pricePrefix}KES ${Number(listing.price ?? 0).toLocaleString('en-KE')}${freqLabels[priceFrequency] ?? ''}`;
 
     // Role text
-    const listedByType = listing.profiles?.account_type || '';
+    const listedByType = listing.profiles?.account_type ?? '';
     const currentRole = listing.profiles?.account_type;
     const roleChanged = !!listedByType && !!currentRole && currentRole !== listedByType;
     const roleVerified = !!listedByType && !roleChanged && listing.profiles?.verified_role === listedByType;
@@ -347,8 +354,8 @@ export const ListingCard = React.forwardRef<React.ComponentRef<typeof Card>, Lis
       ? `${shortRoleLabels[listedByType] ?? 'Lister'}${roleChanged ? ' · unverified' : roleVerified ? ' · checked' : ''}`
       : 'Lister';
 
-    const listerName = listing.profiles?.full_name || 'Lister';
-    const identityChecked = listing.profiles?.identity_verified === true || listing.profiles?.verification_status === 'verified';
+    const listerName = listing.profiles?.full_name ?? 'Lister';
+    const identityChecked = listing.profiles?.identity_verified === true;
 
     // Viewing fee
     const feeLoaded = listing.viewing_fee_status !== 'error' && listing.public_viewing_fee != null;
@@ -402,12 +409,12 @@ export const ListingCard = React.forwardRef<React.ComponentRef<typeof Card>, Lis
           {/* Category badge */}
           <View style={baseStyles.categoryBadge}>
             <Badge
-              variant={listing.category === 'boarding' ? 'outline' : 'default'}
+              variant={category === 'boarding' ? 'outline' : 'default'}
               size="sm"
               style={{ backgroundColor: catColors.bg, borderColor: catColors.border }}
             >
               <Text style={{ color: catColors.text, fontSize: 10.5, fontWeight: '700', fontFamily: 'Inter_700Bold' }}>
-                {listing.category.charAt(0).toUpperCase() + listing.category.slice(1)}
+                {category.charAt(0).toUpperCase() + category.slice(1)}
               </Text>
             </Badge>
           </View>
@@ -454,7 +461,7 @@ export const ListingCard = React.forwardRef<React.ComponentRef<typeof Card>, Lis
           {/* Price */}
           <View style={baseStyles.priceRow}>
             <Text style={[baseStyles.price, isCompact && baseStyles.priceCompact]}>{formattedPrice}</Text>
-            <Text style={baseStyles.priceFreq}>{freqLabels[listing.price_frequency] ?? ''}</Text>
+            <Text style={baseStyles.priceFreq}>{freqLabels[priceFrequency] ?? ''}</Text>
           </View>
 
           {/* Lister info */}

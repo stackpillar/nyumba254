@@ -2,21 +2,13 @@
  * Listings Screen - Browse/Search
  */
 
+import { searchListings, type EnrichedListing, type SearchFilters } from '@nyumba254/core';
+import { useTheme , ListingCard, SearchBox, SkeletonListing, Button } from '@nyumba254/ui';
 import React, { useState, useEffect, useCallback } from 'react';
-import { FlatList, View, Text, TouchableOpacity, StyleSheet, RefreshControl, Keyboard } from 'react-native';
-import { useTheme } from '@nyumba254/ui';
-import { ListingCard, SearchBox, Select, Chip, SkeletonListing, Button } from '@nyumba254/ui';
-import { searchListings, type SearchFilters } from '@nyumba254/core';
-import { cn } from '@nyumba254/design-system';
+import { FlatList, View, Text, StyleSheet, RefreshControl, Keyboard } from 'react-native';
 
-const categories = [
-  { value: '', label: 'All categories' },
-  { value: 'apartment', label: 'Apartment' },
-  { value: 'house', label: 'House' },
-  { value: 'boarding', label: 'Boarding House' },
-  { value: 'airbnb', label: 'Airbnb / Holiday Rental' },
-  { value: 'commercial', label: 'Shops & Offices' },
-];
+
+import type { MobileNavigation } from '../../../types/navigation';
 
 const counties = [
   { value: '', label: 'All counties' },
@@ -46,18 +38,18 @@ const beds = [
   { value: '4', label: '4+ beds' },
 ];
 
-const sortOptions = [
-  { value: '', label: 'Newest first' },
-  { value: 'price_asc', label: 'Price: Low to High' },
-  { value: 'price_desc', label: 'Price: High to Low' },
-];
-
-export default function ListingsScreen({ navigation, route }: any) {
+export default function ListingsScreen({
+  navigation,
+  route,
+}: {
+  navigation: MobileNavigation;
+  route: { params?: { query?: string; category?: string } };
+}) {
   const { theme } = useTheme();
-  const [query, setQuery] = useState(route.params?.query || '');
+  const [query, setQuery] = useState(route.params?.query ?? '');
   const [filters, setFilters] = useState<SearchFilters>({
-    q: route.params?.query || '',
-    category: route.params?.category || '',
+    q: route.params?.query ?? '',
+    category: route.params?.category ?? '',
     freq: '',
     county: '',
     minPrice: '',
@@ -71,21 +63,22 @@ export default function ListingsScreen({ navigation, route }: any) {
     amen: [],
     areas: [],
   });
-  const [rows, setRows] = useState<any[] | null>(null);
+  const [rows, setRows] = useState<EnrichedListing[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
 
-  const load = useCallback(async (reset = false) => {
+  const load = useCallback(async (requestedPage = 1) => {
     try {
       setLoading(true);
-      const r = await searchListings(filters, reset ? 1 : page, 12);
-      if (reset) {
+      const r = await searchListings(filters, requestedPage, 12);
+      if (requestedPage === 1) {
         setRows(r.rows);
       } else {
-        setRows((prev) => [...(prev || []), ...r.rows]);
+        setRows((prev) => [...(prev ?? []), ...r.rows]);
       }
+      setPage(requestedPage);
       setHasMore(r.hasMore);
     } catch (e) {
       console.error(e);
@@ -93,21 +86,16 @@ export default function ListingsScreen({ navigation, route }: any) {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [filters, page]);
+  }, [filters]);
 
   useEffect(() => {
-    load(true);
-  }, [filters.category, filters.county, filters.maxPrice, filters.beds, filters.sort, filters.q]);
+    void load();
+  }, [load]);
 
   const handleSearch = () => {
     Keyboard.dismiss();
     setPage(1);
     setFilters((prev) => ({ ...prev, q: query }));
-  };
-
-  const handleLoadMore = () => {
-    setPage((p) => p + 1);
-    load(false);
   };
 
   if (!rows) {
@@ -160,7 +148,7 @@ export default function ListingsScreen({ navigation, route }: any) {
             refreshing={refreshing}
             onRefresh={() => {
               setRefreshing(true);
-              load(true);
+              void load().finally(() => setRefreshing(false));
             }}
             tintColor={theme.colors.primary}
           />
@@ -191,7 +179,9 @@ export default function ListingsScreen({ navigation, route }: any) {
             }} />
           </View>
         }
-        onEndReached={handleLoadMore}
+        onEndReached={() => {
+          if (hasMore && !loading) void load(page + 1);
+        }}
         onEndReachedThreshold={0.5}
       />
     </View>
@@ -200,8 +190,8 @@ export default function ListingsScreen({ navigation, route }: any) {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
+  empty: { alignItems: 'center', gap: 12, padding: 40 },
   list: { flex: 1 },
   listContent: { padding: 16, paddingBottom: 100 },
   searchBar: { padding: 16, paddingBottom: 8 },
-  empty: { padding: 40, alignItems: 'center', gap: 12 },
 });

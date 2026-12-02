@@ -3,9 +3,9 @@
  * Cross-platform card component with consistent styling
  */
 
-import React from 'react';
-import { View, StyleSheet, Pressable, type PressableProps, type StyleProp, type ViewProps, type ViewStyle } from 'react-native';
 import { cn } from '@nyumba254/design-system';
+import * as React from 'react';
+import { View, StyleSheet, Pressable, type PressableProps, type StyleProp, type ViewProps, type ViewStyle } from 'react-native';
 
 export interface CardProps extends Omit<PressableProps, 'children' | 'style'> {
   children: React.ReactNode;
@@ -13,6 +13,7 @@ export interface CardProps extends Omit<PressableProps, 'children' | 'style'> {
   padding?: 'none' | 'sm' | 'md' | 'lg';
   onPress?: () => void;
   style?: StyleProp<ViewStyle>;
+  className?: string;
 }
 
 const variantStyles = {
@@ -89,6 +90,7 @@ export const Card = React.forwardRef<React.ElementRef<typeof Pressable>, CardPro
           onPress && !disabled && interactiveStates.pressed,
           style,
         ]}
+        className={cn(className)}
         {...props}
       >
         {children}

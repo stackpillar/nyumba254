@@ -4,20 +4,20 @@
 
 'use client';
 
-import { useState, useCallback, useEffect } from 'react';
-import Image from 'next/image';
-import { SearchBox, Button } from '@nyumba254/ui';
 import { cn } from '@nyumba254/design-system';
+import { SearchBox, Button } from '@nyumba254/ui';
+import Image from 'next/image';
+import { useState, useEffect } from 'react';
+
+const slides = [
+  '/hero-kenya-apartments.jpg',
+  '/hero-photo-3.jpg',
+  '/hero-photo-4.jpg',
+];
 
 export function Hero() {
   const [activeSlide, setActiveSlide] = useState(0);
   const [showFilters, setShowFilters] = useState(false);
-
-  const slides = [
-    '/hero-kenya-apartments.jpg',
-    '/hero-photo-3.jpg',
-    '/hero-photo-4.jpg',
-  ];
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -84,7 +84,7 @@ export function Hero() {
             fill
             priority={index === 0}
             className={cn(
-              'absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-1400 ease-in-out',
+              'absolute inset-0 size-full object-cover object-center transition-opacity duration-1400 ease-in-out',
               index === activeSlide ? 'opacity-100' : 'opacity-0'
             )}
             sizes="100vw"
@@ -131,7 +131,7 @@ export function Hero() {
           {/* Quick Actions */}
           <div className="flex flex-wrap items-center gap-4 mt-6">
             <Button variant="outline" size="lg" className="bg-white/10 border-white/30 text-white hover:bg-white/20">
-              <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="size-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
               </svg>
@@ -162,7 +162,7 @@ export function Hero() {
 
       {/* Scroll indicator */}
       <div className="absolute bottom-8 left-1/2 -translate-x-1/2 animate-bounce">
-        <svg className="w-6 h-6 text-white/60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <svg className="size-6 text-white/60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 14l-7 7m0 0l-7-7m7 7V3" />
         </svg>
       </div>

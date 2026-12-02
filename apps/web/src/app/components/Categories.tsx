@@ -5,7 +5,6 @@
 'use client';
 
 import { CategoryCard } from '@nyumba254/ui';
-import { cn } from '@nyumba254/design-system';
 
 const categories = [
   { category: 'apartment', title: 'Apartment', description: 'Flats, units, and compounds', count: 4200, href: '/listings?category=apartment' },
@@ -13,7 +12,7 @@ const categories = [
   { category: 'boarding', title: 'Boarding House', description: 'Student rooms and bed spaces', count: 950, href: '/listings?category=boarding' },
   { category: 'airbnb', title: 'Airbnb / Holiday Rental', description: 'Short stays and furnished rentals', count: 1200, href: '/listings?category=airbnb' },
   { category: 'commercial', title: 'Shops & Offices', description: 'Retail shops, offices, and business spaces', count: 650, href: '/listings?category=commercial' },
-];
+] as const;
 
 export function Categories() {
   return (
@@ -34,7 +33,7 @@ export function Categories() {
           {categories.map((cat) => (
             <a key={cat.category} href={cat.href} style={{ flexShrink: 0, width: '240px', maxWidth: '300px' }}>
               <CategoryCard
-                category={cat.category as any}
+                category={cat.category}
                 title={cat.title}
                 description={cat.description}
                 count={cat.count}

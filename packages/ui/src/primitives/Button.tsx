@@ -3,9 +3,9 @@
  * Cross-platform button with consistent styling
  */
 
-import React from 'react';
-import { Pressable, Text, StyleSheet, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import { cn } from '@nyumba254/design-system';
+import * as React from 'react';
+import { Pressable, Text, StyleSheet, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 
 export interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> {
   children?: React.ReactNode;
@@ -101,7 +101,7 @@ export const Button = React.forwardRef<React.ElementRef<typeof Pressable>, Butto
     },
     ref
   ) => {
-    const isDisabled = disabled || loading;
+    const isDisabled = disabled === true || loading;
     const { fontSize, ...buttonSizeStyle } = sizeStyles[size];
     const variantStyle = variantStyles[variant];
     const { textColor, ...pressableVariantStyle } = variantStyle;
@@ -121,6 +121,7 @@ export const Button = React.forwardRef<React.ElementRef<typeof Pressable>, Butto
           isDisabled && { opacity: 0.5 },
           style,
         ]}
+        className={cn(className)}
         {...props}
       >
         {loading ? (

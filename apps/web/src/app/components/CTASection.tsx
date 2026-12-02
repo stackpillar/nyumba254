@@ -5,7 +5,6 @@
 'use client';
 
 import { Button } from '@nyumba254/ui';
-import { cn } from '@nyumba254/design-system';
 
 export function CTASection() {
   return (

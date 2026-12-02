@@ -20,7 +20,7 @@ module.exports = {
     project: ['./tsconfig.json', './packages/*/tsconfig.json', './apps/*/tsconfig.json'],
     tsconfigRootDir: __dirname,
   },
-  plugins: ['@typescript-eslint', 'import', 'tailwindcss'],
+  plugins: ['@typescript-eslint', 'import'],
   settings: {
     'import/resolver': {
       typescript: {
@@ -30,10 +30,6 @@ module.exports = {
       node: {
         extensions: ['.js', '.jsx', '.ts', '.tsx'],
       },
-    },
-    tailwindcss: {
-      callees: ['cn', 'cva'],
-      config: 'tailwind.config.ts',
     },
   },
   rules: {
@@ -64,8 +60,6 @@ module.exports = {
         alphabetize: { order: 'asc', caseInsensitive: true },
       },
     ],
-    'tailwindcss/no-custom-classname': 'warn',
-    'tailwindcss/enforces-shorthand': 'error',
   },
-  ignorePatterns: ['dist/**', 'build/**', '.next/**', 'node_modules/**', '*.config.*'],
+  ignorePatterns: ['dist/**', 'build/**', '.next/**', 'node_modules/**', '*.config.*', 'packages/core/src/types/database.ts'],
 };

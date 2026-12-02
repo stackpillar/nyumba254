@@ -2,11 +2,13 @@
  * Root Layout - Nyumba254 Web App
  */
 
-import type { Metadata, Viewport } from 'next';
-import { Inter, Playfair_Display, JetBrains_Mono } from 'next/font/google';
-import './globals.css';
-import { Providers } from './providers';
 import { NavBar } from '@nyumba254/ui';
+import { Inter, Playfair_Display, JetBrains_Mono } from 'next/font/google';
+
+import { Providers } from './providers';
+import './globals.css';
+
+import type { Metadata, Viewport } from 'next';
 
 const inter = Inter({
   subsets: ['latin'],

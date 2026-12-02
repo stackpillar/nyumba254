@@ -3,6 +3,7 @@
  */
 
 import { useQuery, useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+
 import {
   searchListings,
   getLatestListings,

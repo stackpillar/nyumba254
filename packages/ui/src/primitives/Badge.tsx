@@ -3,9 +3,9 @@
  * Cross-platform badge/chip component
  */
 
-import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
 import { cn } from '@nyumba254/design-system';
+import * as React from 'react';
+import { View, Text, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
 export interface BadgeProps {
   children: React.ReactNode;
@@ -14,7 +14,7 @@ export interface BadgeProps {
   dot?: boolean;
   dotColor?: string;
   className?: string;
-  style?: any;
+  style?: StyleProp<ViewStyle>;
 }
 
 const baseStyles = StyleSheet.create({
@@ -76,6 +76,7 @@ export const Badge = React.forwardRef<View, BadgeProps>(
     return (
       <View
         ref={ref}
+        className={cn(className)}
         style={[
           baseStyles.badge,
           variantStyle,
@@ -87,7 +88,7 @@ export const Badge = React.forwardRef<View, BadgeProps>(
           <View
             style={[
               baseStyles.dot,
-              { backgroundColor: dotColor || variantStyle.color },
+              { backgroundColor: dotColor ?? variantStyle.color },
             ]}
           />
         )}

@@ -3,6 +3,7 @@
  */
 
 import { getBrowserClient } from '../lib/supabase';
+
 import type { Database } from '../types/database';
 
 export type Enquiry = Database['public']['Tables']['enquiries']['Row'];
@@ -26,7 +27,7 @@ export async function createEnquiry(enquiry: {
     buyer_email: enquiry.buyer_email,
     buyer_phone: enquiry.buyer_phone?.trim() ? enquiry.buyer_phone.trim() : null,
     message: enquiry.message,
-  };
+  } satisfies EnquiryInsert;
 
   const { data, error } = await client
     .from('enquiries')
@@ -110,7 +111,7 @@ export async function getUnreadEnquiryCount(): Promise<number> {
     .eq('listings.seller_id', user.data.user.id)
     .is('read_at', null);
 
-  if (error) return 0;
+  if (error) throw new Error(`Failed to load unread enquiry count: ${error.message}`);
   return countVal ?? 0;
 }
 

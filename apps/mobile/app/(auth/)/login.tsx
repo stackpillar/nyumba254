@@ -2,18 +2,24 @@
  * Login Screen
  */
 
-import React, { useState } from 'react';
-import { View, Text, Image, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, Alert } from 'react-native';
-import { useTheme } from '@nyumba254/ui';
 import { useAuth, useSignInWithEmail } from '@nyumba254/core';
-import { Button, Input } from '@nyumba254/ui';
-import { cn } from '@nyumba254/design-system';
+import { useTheme , Button, Input } from '@nyumba254/ui';
+import React, { useState } from 'react';
+import { View, Text, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, Alert } from 'react-native';
 
-export default function LoginScreen({ navigation, route }: any) {
+import type { MobileNavigation } from '../../../types/navigation';
+
+export default function LoginScreen({
+  navigation,
+  route,
+}: {
+  navigation: MobileNavigation;
+  route: { params?: { email?: string } };
+}) {
   const { theme } = useTheme();
   const { session } = useAuth();
   const { mutate: signIn, isPending } = useSignInWithEmail();
-  const [email, setEmail] = useState(route.params?.email || '');
+  const [email, setEmail] = useState(route.params?.email ?? '');
   const [error, setError] = useState('');
 
   const handleSubmit = () => {
@@ -34,7 +40,7 @@ export default function LoginScreen({ navigation, route }: any) {
         navigation.navigate('(tabs)');
       },
       onError: (err) => {
-        setError(err.message || 'Failed to send magic link');
+        setError(err.message ?? 'Failed to send magic link');
       },
     });
   };
@@ -51,11 +57,9 @@ export default function LoginScreen({ navigation, route }: any) {
     >
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
-          <Image
-            source={require('../../assets/icon.png')}
-            style={styles.logo}
-            resizeMode="contain"
-          />
+          <View style={[styles.logo, { backgroundColor: theme.colors.primary }]}>
+            <Text style={styles.logoLetter}>N</Text>
+          </View>
           <Text style={[styles.title, { color: theme.colors.text }]}>Welcome back</Text>
           <Text style={[styles.subtitle, { color: theme.colors.mutedForeground }]}>Sign in with your email to access your account</Text>
         </View>
@@ -128,15 +132,16 @@ export default function LoginScreen({ navigation, route }: any) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F7F6F2' },
-  scrollContent: { flexGrow: 1, padding: 24, paddingBottom: 40 },
-  header: { alignItems: 'center', marginBottom: 32 },
-  logo: { width: 60, height: 60, borderRadius: 16 },
-  title: { fontFamily: 'PlayfairDisplay_700Bold', fontSize: 28, fontWeight: '600', marginTop: 16 },
-  subtitle: { color: '#6B6A63', marginTop: 8, textAlign: 'center' },
-  form: { gap: 20 },
-  error: { color: '#C53030', fontSize: 13, marginTop: -12 },
-  divider: { flexDirection: 'row', alignItems: 'center', gap: 12, marginVertical: 16 },
+  container: { backgroundColor: '#F7F6F2', flex: 1 },
+  divider: { alignItems: 'center', flexDirection: 'row', gap: 12, marginVertical: 16 },
   dividerText: { color: '#6B6A63', fontSize: 13 },
-  footer: { marginTop: 24, alignItems: 'center', paddingHorizontal: 24 },
+  error: { color: '#C53030', fontSize: 13, marginTop: -12 },
+  footer: { alignItems: 'center', marginTop: 24, paddingHorizontal: 24 },
+  form: { gap: 20 },
+  header: { alignItems: 'center', marginBottom: 32 },
+  logo: { alignItems: 'center', borderRadius: 16, height: 60, justifyContent: 'center', width: 60 },
+  logoLetter: { color: '#FFFFFF', fontSize: 32, fontWeight: '700' },
+  scrollContent: { flexGrow: 1, padding: 24, paddingBottom: 40 },
+  subtitle: { color: '#6B6A63', marginTop: 8, textAlign: 'center' },
+  title: { fontFamily: 'PlayfairDisplay_700Bold', fontSize: 28, fontWeight: '600', marginTop: 16 },
 });

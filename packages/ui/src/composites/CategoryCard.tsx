@@ -3,9 +3,9 @@
  * Category selection card for homepage
  */
 
-import React from 'react';
-import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { cn } from '@nyumba254/design-system';
+import * as React from 'react';
+import { View, Text, StyleSheet, Pressable, type StyleProp, type ViewStyle } from 'react-native';
 
 export interface CategoryCardProps {
   category: 'apartment' | 'house' | 'boarding' | 'airbnb' | 'commercial';
@@ -16,7 +16,7 @@ export interface CategoryCardProps {
   onPress?: () => void;
   variant?: 'default' | 'pill';
   className?: string;
-  style?: any;
+  style?: StyleProp<ViewStyle>;
 }
 
 const categoryStyles: Record<CategoryCardProps['category'], { bg: string; iconBg: string; iconColor: string; textColor: string; descColor: string; borderColor?: string }> = {
@@ -176,7 +176,7 @@ export const CategoryCard = React.forwardRef<React.ElementRef<typeof Pressable>,
           isPill ? baseStyles.iconWrapperPill : baseStyles.iconWrapper,
           { backgroundColor: styles.iconBg },
         ]}>
-          {icon || categoryIcons[category]}
+          {icon ?? categoryIcons[category]}
         </View>
 
         {!isPill && <Text style={[baseStyles.title, { color: styles.textColor }]}>{title}</Text>}

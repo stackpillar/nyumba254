@@ -2,16 +2,16 @@
  * Account Screen
  */
 
-import React, { useState, useEffect } from 'react';
-import { View, Text, Image, StyleSheet, TouchableOpacity, ScrollView, Alert } from 'react-native';
-import { useTheme } from '@nyumba254/ui';
 import { useAuth, useProfile, useSignOut } from '@nyumba254/core';
-import { Button, Avatar, Card, Chip } from '@nyumba254/ui';
-import { cn } from '@nyumba254/design-system';
+import { useTheme , Button, Avatar, Card, Chip } from '@nyumba254/ui';
+import React from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Alert } from 'react-native';
 
-export default function AccountScreen({ navigation }: any) {
+import type { MobileNavigation } from '../../../types/navigation';
+
+export default function AccountScreen({ navigation }: { navigation: MobileNavigation }) {
   const { theme } = useTheme();
-  const { session, user, profile, loading: authLoading } = useAuth();
+  const { session, user, loading: authLoading } = useAuth();
   const { data: profileData, isLoading: profileLoading } = useProfile(user?.id);
   const { mutate: signOut, isPending: signOutPending } = useSignOut();
 
@@ -55,9 +55,7 @@ export default function AccountScreen({ navigation }: any) {
     );
   }
 
-  const displayName = String(profileData?.full_name || user?.user_metadata?.full_name || 'User');
-  const initials = displayName.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
-
+  const displayName = String(profileData?.full_name ?? user?.user_metadata?.full_name ?? 'User');
   return (
     <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
       <ScrollView contentContainerStyle={styles.content}>
@@ -65,13 +63,13 @@ export default function AccountScreen({ navigation }: any) {
         <View style={styles.profileHeader}>
           <Avatar
             name={displayName}
-            src={profileData?.avatar_url}
+            src={profileData?.avatar_url ?? undefined}
             size="xl"
             fallbackColor={theme.colors.primary}
           />
           <View style={styles.profileInfo}>
             <Text style={[styles.profileName, { color: theme.colors.text }]}>{displayName}</Text>
-            <Text style={[styles.profileEmail, { color: theme.colors.mutedForeground }]}>{user?.email || user?.phone}</Text>
+            <Text style={[styles.profileEmail, { color: theme.colors.mutedForeground }]}>{user?.email ?? user?.phone}</Text>
           </View>
         </View>
 
@@ -209,31 +207,31 @@ export default function AccountScreen({ navigation }: any) {
 }
 
 const styles = StyleSheet.create({
+  buttonGroup: { gap: 12, width: '100%' },
   container: { flex: 1 },
-  content: { padding: 16, paddingBottom: 40, gap: 24 },
-  loading: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  guestHeader: { alignItems: 'center', padding: 24, gap: 12 },
-  guestTitle: { fontFamily: 'PlayfairDisplay_700Bold', fontSize: 24, fontWeight: '600' },
-  guestSubtitle: { textAlign: 'center', color: '#6B6A63' },
-  buttonGroup: { width: '100%', gap: 12 },
-  divider: { flexDirection: 'row', alignItems: 'center', gap: 12, marginVertical: 16 },
+  content: { gap: 24, padding: 16, paddingBottom: 40 },
+  divider: { alignItems: 'center', flexDirection: 'row', gap: 12, marginVertical: 16 },
   dividerText: { color: '#6B6A63', fontSize: 13 },
-  profileHeader: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 8 },
+  guestHeader: { alignItems: 'center', gap: 12, padding: 24 },
+  guestSubtitle: { color: '#6B6A63', textAlign: 'center' },
+  guestTitle: { fontFamily: 'PlayfairDisplay_700Bold', fontSize: 24, fontWeight: '600' },
+  loading: { alignItems: 'center', flex: 1, justifyContent: 'center' },
+  menuCard: { padding: 0 },
+  menuItem: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', padding: 16 },
+  menuItemLabel: { fontSize: 16, fontWeight: '500' },
+  menuSection: { gap: 8 },
+  profileEmail: { color: '#6B6A63', marginTop: 2 },
+  profileHeader: { alignItems: 'center', flexDirection: 'row', gap: 16, paddingVertical: 8 },
   profileInfo: { flex: 1 },
   profileName: { fontFamily: 'PlayfairDisplay_700Bold', fontSize: 20, fontWeight: '600' },
-  profileEmail: { color: '#6B6A63', marginTop: 2 },
-  roleSection: { gap: 8 },
   roleChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  sectionLabel: { fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1 },
-  statsSection: { gap: 12 },
-  statsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  roleSection: { gap: 8 },
+  sectionLabel: { fontSize: 12, fontWeight: '700', letterSpacing: 1, textTransform: 'uppercase' },
+  signOutSection: { paddingHorizontal: 4 },
   statCard: { flex: 1, minWidth: '45%', padding: 16 },
   statLabel: { fontSize: 12, marginBottom: 4 },
-  statValue: { fontSize: 28, fontWeight: '700', fontFamily: 'PlayfairDisplay_700Bold' },
-  menuSection: { gap: 8 },
-  menuCard: { padding: 0 },
-  menuItem: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16 },
-  menuItemLabel: { fontSize: 16, fontWeight: '500' },
-  signOutSection: { paddingHorizontal: 4 },
-  version: { alignItems: 'center', paddingTop: 24, paddingBottom: 16 },
+  statValue: { fontFamily: 'PlayfairDisplay_700Bold', fontSize: 28, fontWeight: '700' },
+  statsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  statsSection: { gap: 12 },
+  version: { alignItems: 'center', paddingBottom: 16, paddingTop: 24 },
 });

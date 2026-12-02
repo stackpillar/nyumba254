@@ -3,13 +3,14 @@
  */
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+
 import {
   getChatSessions,
   getMessages,
   sendMessage,
   markMessagesRead,
   subscribeToMessages,
-  type ChatSession,
+  getUnreadMessageCount,
   type Message,
 } from '../api/messages';
 
@@ -73,19 +74,13 @@ export function useSendMessage() {
 
       const optimisticMessage: Message = {
         id: `temp-${Date.now()}`,
-        listing_id: sessionId,
+        session_id: sessionId,
         sender: 'current-user',
-        content,
+        body: content,
         created_at: new Date().toISOString(),
+        email_notified_at: null,
         read_at: null,
-        admin_read_at: null,
-        buyer_id: null,
-        buyer_name: null,
-        buyer_phone: null,
-        buyer_token: null,
-        is_ai_reply: null,
-        notified_at: null,
-        sent_by_admin_id: null,
+        reminder_sent_at: null,
       };
 
       queryClient.setQueryData<Message[]>(MESSAGE_KEYS.messages(sessionId), (old) =>
@@ -153,10 +148,7 @@ export function useUnreadMessageCount() {
       const { getUser } = await import('../api/auth');
       const user = await getUser();
       if (!user) return 0;
-
-      // This is a simplified version - in reality you'd query the database
-      // For now return 0 as placeholder
-      return 0;
+      return getUnreadMessageCount(user.id);
     },
     staleTime: 30_000,
     refetchOnWindowFocus: true,

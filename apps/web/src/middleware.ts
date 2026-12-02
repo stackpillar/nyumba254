@@ -4,6 +4,7 @@
 
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+
 import type { Database } from '@nyumba254/core';
 
 const SUPABASE_URL = process.env['NEXT_PUBLIC_SUPABASE_URL'] ?? 'https://vliuuloyfhyxcsuchpss.supabase.co';
@@ -14,7 +15,7 @@ export async function middleware(request: NextRequest) {
     throw new Error('Missing NEXT_PUBLIC_SUPABASE_ANON_KEY');
   }
 
-  let response = NextResponse.next({
+  const response = NextResponse.next({
     request: {
       headers: request.headers,
     },
@@ -28,7 +29,7 @@ export async function middleware(request: NextRequest) {
         getAll() {
           return request.cookies.getAll();
         },
-        setAll(cookiesToSet: { name: string; value: string; options: CookieOptions }[]) {
+        setAll(cookiesToSet: Array<{ name: string; value: string; options: CookieOptions }>) {
           cookiesToSet.forEach(({ name, value, options }) => {
             request.cookies.set(name, value);
             response.cookies.set(name, value, options);
@@ -71,7 +72,10 @@ export async function middleware(request: NextRequest) {
 
   if (isAuthPath && session) {
     // Redirect authenticated users away from auth pages
-    const redirectTo = request.nextUrl.searchParams.get('redirect') || '/dashboard';
+    const requestedRedirect = request.nextUrl.searchParams.get('redirect');
+    const redirectTo = requestedRedirect && requestedRedirect.trim() !== ''
+      ? requestedRedirect
+      : '/dashboard';
     return NextResponse.redirect(new URL(redirectTo, request.url));
   }
 
@@ -91,7 +95,7 @@ export async function middleware(request: NextRequest) {
   if (request.nextUrl.pathname === '/storefront') {
     const seller = request.nextUrl.searchParams.get('seller');
     const handle = request.nextUrl.searchParams.get('handle');
-    if (seller || handle) {
+    if ((seller !== null && seller !== '') || (handle !== null && handle !== '')) {
       // This will be handled by the storefront page component
       return response;
     }

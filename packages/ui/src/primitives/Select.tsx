@@ -3,9 +3,9 @@
  * Cross-platform select dropdown
  */
 
-import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Modal, ScrollView, TextInput } from 'react-native';
 import { cn } from '@nyumba254/design-system';
+import * as React from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, Modal, ScrollView, type StyleProp, type ViewStyle } from 'react-native';
 
 export interface SelectOption {
   value: string;
@@ -26,8 +26,14 @@ export interface SelectProps {
   fullWidth?: boolean;
   size?: 'sm' | 'md' | 'lg';
   className?: string;
-  style?: any;
+  style?: StyleProp<ViewStyle>;
 }
+
+const sizeStyles = {
+  sm: { paddingVertical: 8, paddingHorizontal: 12, fontSize: 13 },
+  md: { paddingVertical: 12, paddingHorizontal: 14, fontSize: 14 },
+  lg: { paddingVertical: 14, paddingHorizontal: 16, fontSize: 15 },
+} as const;
 
 const baseStyles = StyleSheet.create({
   container: {
@@ -112,11 +118,12 @@ export const Select = React.forwardRef<React.ElementRef<typeof TouchableOpacity>
 
     const borderColor = error ? '#C53030' : isOpen ? '#0F6E56' : '#E0DED8';
     const backgroundColor = disabled ? '#F7F6F2' : '#FFFFFF';
+    const helperMessage = error?.trim() ? error : helperText;
 
     const selectedOption = options.find(o => o.value === value);
 
     return (
-      <View style={[{ width: '100%' }, style]}>
+      <View style={[fullWidth && { width: '100%' }, style]} className={cn(className)}>
         {label && (
           <Text style={baseStyles.label}>
             {label}
@@ -138,9 +145,10 @@ export const Select = React.forwardRef<React.ElementRef<typeof TouchableOpacity>
         >
           <Text style={[
             baseStyles.selectText,
+            sizeStyles[size],
             { color: selectedOption ? '#1A1A18' : '#888780' }
           ]}>
-            {selectedOption?.label || placeholder}
+            {selectedOption?.label ?? placeholder}
           </Text>
           <Text style={baseStyles.arrow}>▼</Text>
         </TouchableOpacity>
@@ -188,9 +196,9 @@ export const Select = React.forwardRef<React.ElementRef<typeof TouchableOpacity>
           </Modal>
         )}
 
-        {(error || helperText) && (
+        {helperMessage && (
           <Text style={[baseStyles.helperText, error ? baseStyles.errorText : baseStyles.helperTextNormal]}>
-            {error || helperText}
+            {helperMessage}
           </Text>
         )}
       </View>

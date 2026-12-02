@@ -3,10 +3,10 @@
  */
 
 import { getBrowserClient } from '../lib/supabase';
+
 import type { Database } from '../types/database';
 
 export type Notification = Database['public']['Tables']['notifications']['Row'];
-type NotificationInsert = Database['public']['Tables']['notifications']['Insert'];
 type NotificationUpdate = Database['public']['Tables']['notifications']['Update'];
 
 export async function getNotifications(
@@ -52,7 +52,7 @@ export async function getUnreadNotificationCount(): Promise<number> {
     .eq('seller_id', user.data.user.id)
     .is('is_read', false);
 
-  if (error) return 0;
+  if (error) throw new Error(`Failed to load unread notifications: ${error.message}`);
   return countVal ?? 0;
 }
 

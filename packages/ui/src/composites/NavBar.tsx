@@ -3,11 +3,12 @@
  * Cross-platform navigation bar
  */
 
-import React from 'react';
-import { View, Text, Image, StyleSheet, TouchableOpacity, Pressable } from 'react-native';
-import { Button } from '../primitives/Button';
-import { Avatar } from '../primitives/Avatar';
 import { cn } from '@nyumba254/design-system';
+import * as React from 'react';
+import { View, Text, Image, StyleSheet, TouchableOpacity, type StyleProp, type ViewStyle } from 'react-native';
+
+import { Avatar } from '../primitives/Avatar';
+import { Button } from '../primitives/Button';
 
 export interface NavBarProps {
   title?: string;
@@ -23,7 +24,7 @@ export interface NavBarProps {
   } | null;
   onProfilePress?: () => void;
   className?: string;
-  style?: any;
+  style?: StyleProp<ViewStyle>;
 }
 
 const baseStyles = StyleSheet.create({
@@ -142,7 +143,7 @@ export const NavBar = React.forwardRef<React.ElementRef<typeof View>, NavBarProp
           {actions.map((action, index) => (
             <Button
               key={index}
-              variant={action.variant || 'outline'}
+              variant={action.variant ?? 'outline'}
               size="sm"
               onPress={action.onPress}
             >

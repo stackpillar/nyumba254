@@ -3,9 +3,10 @@
  * Cross-platform avatar with fallback initials
  */
 
-import React from 'react';
-import { View, Text, Image, StyleSheet } from 'react-native';
 import { getInitials } from '@nyumba254/core/utils';
+import { cn } from '@nyumba254/design-system';
+import * as React from 'react';
+import { View, Text, Image, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
 export interface AvatarProps {
   src?: string;
@@ -15,7 +16,7 @@ export interface AvatarProps {
   shape?: 'circle' | 'square';
   fallbackColor?: string;
   className?: string;
-  style?: any;
+  style?: StyleProp<ViewStyle>;
 }
 
 const sizeMap = {
@@ -67,7 +68,7 @@ export const Avatar = React.forwardRef<View, AvatarProps>(
     const fontSize = fontSizeMap[size];
 
     const initials = name ? getInitials(name) : '?';
-    const bgColor = fallbackColor || '#0F6E56';
+    const bgColor = fallbackColor ?? '#0F6E56';
 
     return (
       <View
@@ -78,13 +79,14 @@ export const Avatar = React.forwardRef<View, AvatarProps>(
           { width: dimension, height: dimension },
           style,
         ]}
+        className={cn(className)}
       >
         {src ? (
           <Image
             source={{ uri: src }}
             style={[baseStyles.image, { width: dimension, height: dimension }]}
             resizeMode="cover"
-            accessibilityLabel={alt || name || 'Avatar'}
+            accessibilityLabel={alt ?? name ?? 'Avatar'}
           />
         ) : (
           <View style={[baseStyles.fallback, { backgroundColor: bgColor }]}>

@@ -4,11 +4,10 @@
 
 'use client';
 
-import { useState } from 'react';
-import Image from 'next/image';
-import { ListingCard, Button, Badge, Avatar } from '@nyumba254/ui';
-import { formatPrice, formatRelativeTime, getInitials } from '@nyumba254/core/utils';
 import { cn } from '@nyumba254/design-system';
+import { Button, Avatar } from '@nyumba254/ui';
+import Image from 'next/image';
+import { useState } from 'react';
 
 interface ListingDetailProps {
   listingId: string;
@@ -43,7 +42,6 @@ const roleLabels: Record<string, string> = {
 
 export function ListingDetail({ listingId }: ListingDetailProps) {
   const [activeImage, setActiveImage] = useState(0);
-  const [showContact, setShowContact] = useState(false);
 
   // Mock data - in production, fetch from API
   const listing = {
@@ -86,13 +84,13 @@ export function ListingDetail({ listingId }: ListingDetailProps) {
     longitude: 36.8219,
   };
 
-  const photos = listing.listing_photos || [];
-  const coverPhoto = photos.find(p => p.is_cover) || photos[0];
+  const photos = listing.listing_photos ?? [];
+  const coverPhoto = photos.find(p => p.is_cover) ?? photos[0];
   const isBoarding = listing.category === 'boarding';
   const pricePrefix = isBoarding ? 'From ' : '';
-  const formattedPrice = `${pricePrefix}KES ${Number(listing.price || 0).toLocaleString('en-KE')}${freqLabels[listing.price_frequency] ?? ''}`;
+  const formattedPrice = `${pricePrefix}KES ${Number(listing.price ?? 0).toLocaleString('en-KE')}${freqLabels[listing.price_frequency] ?? ''}`;
 
-  const listedByType = listing.profiles?.account_type || '';
+  const listedByType = listing.profiles?.account_type ?? '';
   const currentRole = listing.profiles?.account_type;
   const roleChanged = !!listedByType && !!currentRole && currentRole !== listedByType;
   const roleVerified = !!listedByType && !roleChanged && listing.profiles?.verified_role === listedByType;
@@ -154,7 +152,7 @@ export function ListingDetail({ listingId }: ListingDetailProps) {
                   : `bg-${catColors.bg.replace('#', '')} text-white`
               )}
             >
-              {categoryLabels[listing.category] || listing.category}
+              {categoryLabels[listing.category] ?? listing.category}
             </span>
           </div>
 
@@ -171,20 +169,20 @@ export function ListingDetail({ listingId }: ListingDetailProps) {
           {photos.length > 1 && (
             <>
               <button
-                className="absolute left-4 top-1/2 -translate-y-1/2 z-10 w-12 h-12 rounded-full bg-white/90 shadow-lg flex items-center justify-center hover:bg-white transition-colors"
+                className="absolute left-4 top-1/2 -translate-y-1/2 z-10 size-12 rounded-full bg-white/90 shadow-lg flex items-center justify-center hover:bg-white transition-colors"
                 onClick={() => setActiveImage((prev) => (prev - 1 + photos.length) % photos.length)}
                 aria-label="Previous image"
               >
-                <svg className="w-6 h-6 text-[#1A1A18]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="size-6 text-[#1A1A18]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 19l-7-7 7-7" />
                 </svg>
               </button>
               <button
-                className="absolute right-4 top-1/2 -translate-y-1/2 z-10 w-12 h-12 rounded-full bg-white/90 shadow-lg flex items-center justify-center hover:bg-white transition-colors"
+                className="absolute right-4 top-1/2 -translate-y-1/2 z-10 size-12 rounded-full bg-white/90 shadow-lg flex items-center justify-center hover:bg-white transition-colors"
                 onClick={() => setActiveImage((prev) => (prev + 1) % photos.length)}
                 aria-label="Next image"
               >
-                <svg className="w-6 h-6 text-[#1A1A18]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="size-6 text-[#1A1A18]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
                 </svg>
               </button>
@@ -309,8 +307,8 @@ export function ListingDetail({ listingId }: ListingDetailProps) {
             <div className="p-6 bg-[#F7F6F2] rounded-xl border border-[#E0DED8]">
               <h2 className="font-serif text-xl text-[#1A1A18] mb-3">Viewing Information</h2>
               <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-xl bg-[#E1F5EE] flex items-center justify-center text-[#0F6E56]">
-                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div className="size-12 rounded-xl bg-[#E1F5EE] flex items-center justify-center text-[#0F6E56]">
+                  <svg className="size-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                   </svg>
                 </div>
@@ -360,7 +358,7 @@ export function ListingDetail({ listingId }: ListingDetailProps) {
               {/* Map placeholder */}
               <div className="bg-[#F7F6F2] border border-[#E0DED8] rounded-2xl p-6 aspect-[4/3] flex items-center justify-center">
                 <div className="text-center text-[#6B6A63]">
-                  <svg className="w-12 h-12 mx-auto mb-3 text-[#E0DED8]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg className="size-12 mx-auto mb-3 text-[#E0DED8]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                   </svg>
