@@ -136,6 +136,14 @@ jobs:
             exit 1
           fi
 
+      - name: Upload generated database types
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: generated-database-types
+          path: packages/core/src/types/database.ts
+          retention-days: 1
+
   # Build web app
   build-web:
     name: Build Web
