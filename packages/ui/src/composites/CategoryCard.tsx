@@ -4,7 +4,7 @@
  */
 
 import React from 'react';
-import { View, Text, Image, StyleSheet, Pressable, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { cn } from '@nyumba254/design-system';
 
 export interface CategoryCardProps {
@@ -19,7 +19,7 @@ export interface CategoryCardProps {
   style?: any;
 }
 
-const categoryStyles: Record<string, { bg: string; iconBg: string; iconColor: string; textColor: string; descColor: string; borderColor?: string }> = {
+const categoryStyles: Record<CategoryCardProps['category'], { bg: string; iconBg: string; iconColor: string; textColor: string; descColor: string; borderColor?: string }> = {
   apartment: { bg: '#0F6E56', iconBg: 'rgba(255,255,255,0.2)', iconColor: '#FFFFFF', textColor: '#FFFFFF', descColor: 'rgba(255,255,255,0.88)' },
   house: { bg: '#085041', iconBg: 'rgba(255,255,255,0.15)', iconColor: '#FFFFFF', textColor: '#FFFFFF', descColor: 'rgba(255,255,255,0.82)' },
   boarding: { bg: '#E1F5EE', iconBg: '#FFFFFF', iconColor: '#085041', textColor: '#085041', descColor: '#4A4A46', borderColor: '#9FE1CB' },
@@ -99,7 +99,6 @@ const baseStyles = StyleSheet.create({
   titlePill: {
     fontSize: 13.5,
     marginBottom: 0,
-    whiteSpace: 'nowrap',
   },
   description: {
     fontSize: 13,
@@ -117,7 +116,10 @@ const baseStyles = StyleSheet.create({
   },
   overlay: {
     position: 'absolute',
-    inset: 0,
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
   },
   radialGradient: {
     position: 'absolute',
@@ -125,12 +127,12 @@ const baseStyles = StyleSheet.create({
     right: '15%',
     width: '70%',
     height: '70%',
-    borderRadius: '50%',
+    borderRadius: 9999,
     opacity: 0.1,
   },
 });
 
-export const CategoryCard = React.forwardRef<HTMLDivElement, CategoryCardProps>(
+export const CategoryCard = React.forwardRef<React.ElementRef<typeof Pressable>, CategoryCardProps>(
   (
     {
       category,
@@ -152,7 +154,6 @@ export const CategoryCard = React.forwardRef<HTMLDivElement, CategoryCardProps>(
       <Pressable
         ref={ref}
         onPress={onPress}
-        activeOpacity={0.9}
         style={[
           baseStyles.card,
           isPill ? baseStyles.cardPill : baseStyles.cardDefault,

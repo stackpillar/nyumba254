@@ -125,7 +125,7 @@ export function Hero() {
             beds={beds}
             showMoreFilters={showFilters}
             onToggleFilters={() => setShowFilters(!showFilters)}
-            placeholder="Try "2 bedroom Kilimani under 50k""
+            placeholder={'Try "2 bedroom Kilimani under 50k"'}
           />
 
           {/* Quick Actions */}

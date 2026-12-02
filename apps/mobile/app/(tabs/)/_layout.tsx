@@ -26,7 +26,6 @@ export default function TabsLayout() {
           fontFamily: 'Inter_600SemiBold',
           fontSize: 11,
         },
-        tabBarIndicatorStyle: { display: 'none' },
       }}
     >
       <Tabs.Screen

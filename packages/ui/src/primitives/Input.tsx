@@ -4,10 +4,10 @@
  */
 
 import React from 'react';
-import { TextInput, Text, StyleSheet, View } from 'react-native';
+import { TextInput, Text, StyleSheet, View, type TextInputProps } from 'react-native';
 import { cn } from '@nyumba254/design-system';
 
-export interface InputProps extends React.ComponentPropsWithoutRef<'input'> {
+export interface InputProps extends Omit<TextInputProps, 'style'> {
   label?: string;
   error?: string;
   helperText?: string;
@@ -17,6 +17,9 @@ export interface InputProps extends React.ComponentPropsWithoutRef<'input'> {
   fullWidth?: boolean;
   disabled?: boolean;
   required?: boolean;
+  focused?: boolean;
+  style?: any;
+  className?: string;
 }
 
 const baseStyles = StyleSheet.create({
@@ -40,7 +43,6 @@ const baseStyles = StyleSheet.create({
     borderRadius: 8,
     borderWidth: 1.5,
     backgroundColor: '#FFFFFF',
-    transition: 'all 150ms ease-out',
   },
   input: {
     flex: 1,
@@ -76,7 +78,7 @@ const baseStyles = StyleSheet.create({
   },
 });
 
-export const Input = React.forwardRef<HTMLInputElement, InputProps>(
+export const Input = React.forwardRef<React.ElementRef<typeof TextInput>, InputProps>(
   (
     {
       label,
@@ -88,6 +90,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
       fullWidth = true,
       disabled,
       required,
+      focused = false,
       style,
       className,
       onChangeText,
@@ -104,11 +107,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
       lg: baseStyles.inputLg,
     };
 
-    const borderColor = error
-      ? '#C53030'
-      : props.focused
-      ? '#0F6E56'
-      : '#E0DED8';
+    const borderColor = error ? '#C53030' : focused ? '#0F6E56' : '#E0DED8';
 
     const backgroundColor = disabled ? '#F7F6F2' : '#FFFFFF';
 
@@ -135,7 +134,6 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             onChangeText={onChangeText}
             onBlur={onBlur}
             onFocus={onFocus}
-            disabled={disabled}
             editable={!disabled}
             {...props}
           />

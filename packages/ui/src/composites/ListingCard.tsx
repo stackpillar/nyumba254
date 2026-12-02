@@ -4,11 +4,12 @@
  */
 
 import React from 'react';
-import { View, Text, Image, StyleSheet, Pressable, TouchableOpacity } from 'react-native';
+import { View, Text, Image, StyleSheet, TouchableOpacity, type ViewStyle } from 'react-native';
+import type { StyleProp } from 'react-native';
 import { Card } from '../primitives/Card';
 import { Badge } from '../primitives/Badge';
 import { Avatar } from '../primitives/Avatar';
-import { formatPrice, formatRelativeTime, getInitials } from '@nyumba254/core';
+import { formatPrice, formatRelativeTime, getInitials } from '@nyumba254/core/utils';
 import { cn } from '@nyumba254/design-system';
 
 export interface ListingCardProps {
@@ -37,6 +38,8 @@ export interface ListingCardProps {
     viewing_fee_status?: 'loaded' | 'error';
     created_at: string;
   };
+  className?: string;
+  style?: StyleProp<ViewStyle>;
   variant?: 'default' | 'compact' | 'featured';
   onPress?: () => void;
   onSave?: () => void;
@@ -285,7 +288,7 @@ const baseStyles = StyleSheet.create({
   },
 });
 
-export const ListingCard = React.forwardRef<HTMLDivElement, ListingCardProps>(
+export const ListingCard = React.forwardRef<React.ComponentRef<typeof Card>, ListingCardProps>(
   (
     {
       listing,
@@ -302,7 +305,10 @@ export const ListingCard = React.forwardRef<HTMLDivElement, ListingCardProps>(
     ref
   ) => {
     const coverPhoto = getCoverPhoto(listing.listing_photos);
-    const catColors = categoryColors[listing.category] || categoryColors.apartment;
+    const catColors = categoryColors[listing.category] ?? {
+      bg: '#0F6E56',
+      text: '#FFFFFF',
+    };
     const isBoarding = listing.category === 'boarding';
     const pricePrefix = isBoarding ? 'From ' : '';
     const formattedPrice = `${pricePrefix}KES ${Number(listing.price || 0).toLocaleString('en-KE')}${freqLabels[listing.price_frequency] ?? ''}`;

@@ -6,7 +6,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { FlatList, View, Text, TouchableOpacity, StyleSheet, RefreshControl, Keyboard } from 'react-native';
 import { useTheme } from '@nyumba254/ui';
 import { ListingCard, SearchBox, Select, Chip, SkeletonListing, Button } from '@nyumba254/ui';
-import { searchListings } from '@nyumba254/core';
+import { searchListings, type SearchFilters } from '@nyumba254/core';
 import { cn } from '@nyumba254/design-system';
 
 const categories = [
@@ -55,12 +55,21 @@ const sortOptions = [
 export default function ListingsScreen({ navigation, route }: any) {
   const { theme } = useTheme();
   const [query, setQuery] = useState(route.params?.query || '');
-  const [filters, setFilters] = useState({
+  const [filters, setFilters] = useState<SearchFilters>({
+    q: route.params?.query || '',
     category: route.params?.category || '',
+    freq: '',
     county: '',
+    minPrice: '',
     maxPrice: '',
     beds: '',
+    furn: '',
+    listedBy: '',
+    viewingFee: '',
     sort: '',
+    occ: false,
+    amen: [],
+    areas: [],
   });
   const [rows, setRows] = useState<any[] | null>(null);
   const [loading, setLoading] = useState(true);
@@ -88,12 +97,12 @@ export default function ListingsScreen({ navigation, route }: any) {
 
   useEffect(() => {
     load(true);
-  }, [filters.category, filters.county, filters.maxPrice, filters.beds, filters.sort]);
+  }, [filters.category, filters.county, filters.maxPrice, filters.beds, filters.sort, filters.q]);
 
   const handleSearch = () => {
     Keyboard.dismiss();
     setPage(1);
-    load(true);
+    setFilters((prev) => ({ ...prev, q: query }));
   };
 
   const handleLoadMore = () => {
@@ -121,8 +130,18 @@ export default function ListingsScreen({ navigation, route }: any) {
           query={query}
           onQueryChange={setQuery}
           onSearch={handleSearch}
-          filters={filters}
-          onFilterChange={(filter, value) => setFilters((prev) => ({ ...prev, [filter]: value }))}
+          filters={{
+            county: filters.county,
+            area: filters.areas[0] ?? '',
+            budget: filters.maxPrice,
+            beds: filters.beds,
+          }}
+          onFilterChange={(filter, value) => setFilters((prev) => {
+            if (filter === 'area') return { ...prev, areas: value ? [value] : [] };
+            if (filter === 'budget') return { ...prev, maxPrice: value };
+            if (filter === 'county' || filter === 'beds') return { ...prev, [filter]: value };
+            return prev;
+          })}
           counties={counties}
           areas={[]}
           budgets={budgets}
@@ -148,7 +167,7 @@ export default function ListingsScreen({ navigation, route }: any) {
         }
         renderItem={({ item }) => (
           <ListingCard
-            l={item}
+            listing={item}
             onPress={() => navigation.navigate('Listing', { id: item.id })}
           />
         )}
@@ -156,9 +175,19 @@ export default function ListingsScreen({ navigation, route }: any) {
           <View style={styles.empty}>
             <Text style={{ color: theme.colors.mutedForeground }}>No listings found</Text>
             <Button title="Clear filters" variant="outline" size="sm" onPress={() => {
-              setFilters({ category: '', county: '', maxPrice: '', beds: '', sort: '' });
+              setFilters((prev) => ({
+                ...prev,
+                q: '',
+                category: '',
+                county: '',
+                minPrice: '',
+                maxPrice: '',
+                beds: '',
+                areas: [],
+                sort: '',
+              }));
               setQuery('');
-              handleSearch();
+              setPage(1);
             }} />
           </View>
         }

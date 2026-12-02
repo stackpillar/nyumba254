@@ -4,7 +4,7 @@
  */
 
 export * from './types';
-export { getBrowserClient, getServerClient, getServiceClient, createSupabaseClient, createUserClient, resetClients } from './lib/supabase';
+export { getBrowserClient, getServerClient, getServiceClient, createSupabaseClient, createUserClient, configureSupabaseClient, createBrowserClient, resetClients } from './lib/supabase';
 export * from './api';
 export * from './hooks';
 export * from './utils';

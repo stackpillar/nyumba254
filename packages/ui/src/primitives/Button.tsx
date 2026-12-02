@@ -4,11 +4,12 @@
  */
 
 import React from 'react';
-import { Pressable, Text, StyleSheet, View } from 'react-native';
+import { Pressable, Text, StyleSheet, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import { cn } from '@nyumba254/design-system';
 
-export interface ButtonProps extends React.ComponentPropsWithoutRef<'button'> {
-  children: React.ReactNode;
+export interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> {
+  children?: React.ReactNode;
+  title?: string;
   variant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'destructive' | 'success';
   size?: 'sm' | 'md' | 'lg' | 'xl';
   fullWidth?: boolean;
@@ -16,8 +17,8 @@ export interface ButtonProps extends React.ComponentPropsWithoutRef<'button'> {
   leftIcon?: React.ReactNode;
   rightIcon?: React.ReactNode;
   disabled?: boolean;
-  onPress?: () => void;
-  type?: 'button' | 'submit' | 'reset';
+  style?: StyleProp<ViewStyle>;
+  className?: string;
 }
 
 const baseStyles = StyleSheet.create({
@@ -26,8 +27,6 @@ const baseStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 10,
-    fontFamily: 'Inter_600SemiBold',
-    transition: 'all 150ms ease-out',
   },
   content: {
     flexDirection: 'row',
@@ -40,52 +39,54 @@ const baseStyles = StyleSheet.create({
   loading: {
     opacity: 0.7,
   },
-  sizes: {
-    sm: { paddingVertical: 8, paddingHorizontal: 12, fontSize: 13, minHeight: 36 },
-    md: { paddingVertical: 10, paddingHorizontal: 16, fontSize: 14, minHeight: 44 },
-    lg: { paddingVertical: 12, paddingHorizontal: 20, fontSize: 15, minHeight: 48 },
-    xl: { paddingVertical: 14, paddingHorizontal: 24, fontSize: 16, minHeight: 52 },
-  },
 });
+
+const sizeStyles = {
+  sm: { paddingVertical: 8, paddingHorizontal: 12, minHeight: 36, fontSize: 13 },
+  md: { paddingVertical: 10, paddingHorizontal: 16, minHeight: 44, fontSize: 14 },
+  lg: { paddingVertical: 12, paddingHorizontal: 20, minHeight: 48, fontSize: 15 },
+  xl: { paddingVertical: 14, paddingHorizontal: 24, minHeight: 52, fontSize: 16 },
+} as const;
 
 const variantStyles = {
   primary: {
     backgroundColor: '#0F6E56',
     borderWidth: 0,
-    color: '#FFFFFF',
+    textColor: '#FFFFFF',
   },
   secondary: {
     backgroundColor: '#EDE9FE',
     borderWidth: 0,
-    color: '#5B21B6',
+    textColor: '#5B21B6',
   },
   outline: {
     backgroundColor: 'transparent',
     borderWidth: 1.5,
     borderColor: '#0F6E56',
-    color: '#0F6E56',
+    textColor: '#0F6E56',
   },
   ghost: {
     backgroundColor: 'transparent',
     borderWidth: 0,
-    color: '#0F6E56',
+    textColor: '#0F6E56',
   },
   destructive: {
     backgroundColor: '#C53030',
     borderWidth: 0,
-    color: '#FFFFFF',
+    textColor: '#FFFFFF',
   },
   success: {
     backgroundColor: '#0F6E56',
     borderWidth: 0,
-    color: '#FFFFFF',
+    textColor: '#FFFFFF',
   },
 };
 
-export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
+export const Button = React.forwardRef<React.ElementRef<typeof Pressable>, ButtonProps>(
   (
     {
       children,
+      title,
       variant = 'primary',
       size = 'md',
       fullWidth = false,
@@ -101,8 +102,9 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const isDisabled = disabled || loading;
-    const sizeStyle = baseStyles.sizes[size];
+    const { fontSize, ...buttonSizeStyle } = sizeStyles[size];
     const variantStyle = variantStyles[variant];
+    const { textColor, ...pressableVariantStyle } = variantStyle;
 
     return (
       <Pressable
@@ -113,8 +115,8 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         accessibilityState={{ disabled: isDisabled, busy: loading }}
         style={[
           baseStyles.button,
-          sizeStyle,
-          variantStyle,
+          buttonSizeStyle,
+          pressableVariantStyle,
           fullWidth && { width: '100%' },
           isDisabled && { opacity: 0.5 },
           style,
@@ -123,13 +125,13 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       >
         {loading ? (
           <View style={baseStyles.content}>
-            <Text style={{ color: variantStyle.color }}>Loading...</Text>
+            <Text style={{ color: textColor }}>Loading...</Text>
           </View>
         ) : (
           <View style={baseStyles.content}>
             {leftIcon && <View style={baseStyles.icon}>{leftIcon}</View>}
-            <Text style={{ color: variantStyle.color, fontSize: sizeStyle.fontSize, fontFamily: 'Inter_600SemiBold' }}>
-              {children}
+            <Text style={{ color: textColor, fontSize, fontFamily: 'Inter_600SemiBold' }}>
+              {children ?? title}
             </Text>
             {rightIcon && <View style={baseStyles.icon}>{rightIcon}</View>}
           </View>

@@ -4,24 +4,18 @@
  */
 
 import React from 'react';
-import { View, StyleSheet, Pressable } from 'react-native';
+import { View, StyleSheet, Pressable, type PressableProps, type StyleProp, type ViewProps, type ViewStyle } from 'react-native';
 import { cn } from '@nyumba254/design-system';
 
-export interface CardProps extends React.ComponentPropsWithoutRef<'div'> {
+export interface CardProps extends Omit<PressableProps, 'children' | 'style'> {
   children: React.ReactNode;
   variant?: 'default' | 'outlined' | 'elevated' | 'interactive';
   padding?: 'none' | 'sm' | 'md' | 'lg';
   onPress?: () => void;
-  disabled?: boolean;
+  style?: StyleProp<ViewStyle>;
 }
 
-const baseStyles = StyleSheet.create({
-  card: {
-    borderRadius: 16,
-    overflow: 'hidden',
-    backgroundColor: '#FFFFFF',
-  },
-  variants: {
+const variantStyles = {
     default: {
       borderWidth: 1,
       borderColor: '#E0DED8',
@@ -42,20 +36,29 @@ const baseStyles = StyleSheet.create({
       borderWidth: 1,
       borderColor: '#E0DED8',
     },
-  },
-  padding: {
+};
+
+const paddingStyles = {
     none: { padding: 0 },
     sm: { padding: 12 },
     md: { padding: 16 },
     lg: { padding: 24 },
-  },
-  interactiveStates: {
+};
+
+const interactiveStates = StyleSheet.create({
     pressed: { opacity: 0.9 },
     focused: { borderColor: '#0F6E56', borderWidth: 2 },
+});
+
+const baseStyles = StyleSheet.create({
+  card: {
+    borderRadius: 16,
+    overflow: 'hidden',
+    backgroundColor: '#FFFFFF',
   },
 });
 
-export const Card = React.forwardRef<HTMLDivElement, CardProps>(
+export const Card = React.forwardRef<React.ElementRef<typeof Pressable>, CardProps>(
   (
     {
       children,
@@ -69,36 +72,35 @@ export const Card = React.forwardRef<HTMLDivElement, CardProps>(
     },
     ref
   ) => {
-    const Component = onPress && !disabled ? Pressable : View;
-    const variantStyle = baseStyles.variants[variant];
-    const paddingStyle = baseStyles.padding[padding];
+    const variantStyle = variantStyles[variant];
+    const paddingStyle = paddingStyles[padding];
 
     return (
-      <Component
+      <Pressable
         ref={ref}
         onPress={onPress}
-        disabled={disabled}
+        disabled={disabled ?? false}
         accessibilityRole={onPress ? 'button' : undefined}
-        accessibilityState={{ disabled }}
+        accessibilityState={{ disabled: disabled ?? false }}
         style={[
           baseStyles.card,
           variantStyle,
           paddingStyle,
-          onPress && !disabled && baseStyles.interactiveStates.pressed,
+          onPress && !disabled && interactiveStates.pressed,
           style,
         ]}
         {...props}
       >
         {children}
-      </Component>
+      </Pressable>
     );
   }
 );
 
 Card.displayName = 'Card';
 
-export const CardHeader = React.forwardRef<HTMLDivElement, { children: React.ReactNode; className?: string }>(
-  ({ children, className, style, ...props }, ref) => (
+export const CardHeader = React.forwardRef<React.ElementRef<typeof View>, ViewProps>(
+  ({ children, style, ...props }, ref) => (
     <View ref={ref} style={[styles.cardHeader, style]} {...props}>
       {children}
     </View>
@@ -107,8 +109,8 @@ export const CardHeader = React.forwardRef<HTMLDivElement, { children: React.Rea
 
 CardHeader.displayName = 'CardHeader';
 
-export const CardContent = React.forwardRef<HTMLDivElement, { children: React.ReactNode; className?: string }>(
-  ({ children, className, style, ...props }, ref) => (
+export const CardContent = React.forwardRef<React.ElementRef<typeof View>, ViewProps>(
+  ({ children, style, ...props }, ref) => (
     <View ref={ref} style={[styles.cardContent, style]} {...props}>
       {children}
     </View>
@@ -117,8 +119,8 @@ export const CardContent = React.forwardRef<HTMLDivElement, { children: React.Re
 
 CardContent.displayName = 'CardContent';
 
-export const CardFooter = React.forwardRef<HTMLDivElement, { children: React.ReactNode; className?: string }>(
-  ({ children, className, style, ...props }, ref) => (
+export const CardFooter = React.forwardRef<React.ElementRef<typeof View>, ViewProps>(
+  ({ children, style, ...props }, ref) => (
     <View ref={ref} style={[styles.cardFooter, style]} {...props}>
       {children}
     </View>

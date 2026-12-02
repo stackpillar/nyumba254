@@ -97,7 +97,7 @@ const baseStyles = StyleSheet.create({
   },
 });
 
-export const NavBar = React.forwardRef<HTMLDivElement, NavBarProps>(
+export const NavBar = React.forwardRef<React.ElementRef<typeof View>, NavBarProps>(
   (
     {
       title,

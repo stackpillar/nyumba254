@@ -30,12 +30,13 @@ const baseStyles = StyleSheet.create({
     borderRadius: 3,
     marginRight: 6,
   },
-  sizes: {
-    sm: { paddingVertical: 2, paddingHorizontal: 8, fontSize: 10 },
-    md: { paddingVertical: 4, paddingHorizontal: 10, fontSize: 11 },
-    lg: { paddingVertical: 6, paddingHorizontal: 12, fontSize: 12 },
-  },
 });
+
+const sizeStyles = {
+  sm: { paddingVertical: 2, paddingHorizontal: 8, fontSize: 10 },
+  md: { paddingVertical: 4, paddingHorizontal: 10, fontSize: 11 },
+  lg: { paddingVertical: 6, paddingHorizontal: 12, fontSize: 12 },
+} as const;
 
 const variantStyles = {
   default: {
@@ -69,7 +70,8 @@ const variantStyles = {
 export const Badge = React.forwardRef<View, BadgeProps>(
   ({ children, variant = 'default', size = 'md', dot, dotColor, style, className }, ref) => {
     const variantStyle = variantStyles[variant];
-    const sizeStyle = baseStyles.sizes[size];
+    const sizeStyle = sizeStyles[size];
+    const { fontSize, ...badgeSizeStyle } = sizeStyle;
 
     return (
       <View
@@ -77,7 +79,7 @@ export const Badge = React.forwardRef<View, BadgeProps>(
         style={[
           baseStyles.badge,
           variantStyle,
-          sizeStyle,
+          badgeSizeStyle,
           style,
         ]}
       >
@@ -89,7 +91,7 @@ export const Badge = React.forwardRef<View, BadgeProps>(
             ]}
           />
         )}
-        <Text style={{ color: variantStyle.color, fontSize: sizeStyle.fontSize, fontFamily: 'Inter_600SemiBold' }}>
+        <Text style={{ color: variantStyle.color, fontSize, fontFamily: 'Inter_600SemiBold' }}>
           {children}
         </Text>
       </View>

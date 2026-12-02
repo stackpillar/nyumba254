@@ -5,7 +5,7 @@
 
 import React from 'react';
 import { View, Text, Image, StyleSheet } from 'react-native';
-import { getInitials } from '@nyumba254/core';
+import { getInitials } from '@nyumba254/core/utils';
 
 export interface AvatarProps {
   src?: string;

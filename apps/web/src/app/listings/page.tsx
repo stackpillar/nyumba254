@@ -94,6 +94,7 @@ export default function ListingsPage() {
       is_featured: true,
       listing_photos: [{ url: '/hero-kenya-apartments.jpg', is_cover: true, position: 0 }],
       listing_videos: [],
+      details: { bedrooms: 2 },
       profiles: {
         full_name: 'Jane Mwangi',
         identity_verified: true,
@@ -219,8 +220,17 @@ export default function ListingsPage() {
             query={query}
             onQueryChange={setQuery}
             onSearch={handleSearch}
-            filters={filters}
-            onFilterChange={(filter, value) => setFilters(prev => ({ ...prev, [filter]: value }))}
+            filters={{
+              county: filters.county,
+              area: filters.area,
+              budget: filters.maxPrice,
+              beds: filters.beds,
+            }}
+            onFilterChange={(filter, value) => setFilters(prev => {
+              if (filter === 'budget') return { ...prev, maxPrice: value };
+              if (filter === 'area' || filter === 'county' || filter === 'beds') return { ...prev, [filter]: value };
+              return prev;
+            })}
             counties={counties}
             areas={[]}
             budgets={budgets}
@@ -264,7 +274,7 @@ export default function ListingsPage() {
             placeholder="Sort by"
             className="min-w-[160px]"
           />
-          <Button variant="outline" size="sm" onClick={() => setShowFilters(!showFilters)}>
+          <Button variant="outline" size="sm" onPress={() => setShowFilters(!showFilters)}>
             {showFilters ? 'Hide filters' : 'More filters'}
           </Button>
         </div>
@@ -309,7 +319,7 @@ export default function ListingsPage() {
               </svg>
               <p className="mt-4 text-[#6B6A63] text-lg">No listings found</p>
               <p className="text-[#6B6A63] mt-2">Try adjusting your filters or search terms</p>
-              <Button variant="outline" className="mt-6" onClick={() => {
+              <Button variant="outline" className="mt-6" onPress={() => {
                 setQuery('');
                 setFilters({ category: '', frequency: '', county: '', area: '', minPrice: '', maxPrice: '', beds: '', sort: '' });
                 handleSearch();
@@ -323,7 +333,7 @@ export default function ListingsPage() {
         {/* Load More */}
         {hasMore && (
           <div className="text-center mt-8">
-            <Button variant="outline" size="lg" onClick={handleLoadMore}>
+            <Button variant="outline" size="lg" onPress={handleLoadMore}>
               Load more listings
             </Button>
           </div>

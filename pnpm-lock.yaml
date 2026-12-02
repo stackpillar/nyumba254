@@ -41,6 +41,9 @@ importers:
       '@nyumba254/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@tanstack/react-query':
+        specifier: ^5.108.4
+        version: 5.108.4(@types/react@18.3.32)(react@18.3.1)
       '@react-native-async-storage/async-storage':
         specifier: ^1.23.0
         version: 1.24.0(react-native@0.76.5(@babel/core@7.29.13)(@babel/preset-env@7.29.14(@babel/core@7.29.13))(@react-native-community/cli-server-api@13.6.9)(@types/react@18.3.32)(react@18.3.1))
@@ -156,6 +159,9 @@ importers:
       '@nyumba254/tsconfig':
         specifier: workspace:*
         version: link:../../packages/config/typescript
+      '@types/node':
+        specifier: ^20.14.0
+        version: 20.19.43
       '@types/react':
         specifier: ~18.3.0
         version: 18.3.32
@@ -180,6 +186,9 @@ importers:
       '@supabase/supabase-js':
         specifier: ^2.44.0
         version: 2.119.2
+      '@tanstack/react-query':
+        specifier: ^5.108.4
+        version: 5.108.4(@types/react@18.3.32)(react@18.3.1)
       clsx:
         specifier: ^2.1.0
         version: 2.1.1
@@ -385,6 +394,9 @@ importers:
       '@nyumba254/tsconfig':
         specifier: workspace:*
         version: link:../config/typescript
+      '@types/node':
+        specifier: ^20.14.0
+        version: 20.19.43
       '@types/react':
         specifier: ^18.3.0
         version: 18.3.32

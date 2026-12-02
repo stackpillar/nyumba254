@@ -55,7 +55,7 @@ export default function AccountScreen({ navigation }: any) {
     );
   }
 
-  const displayName = profileData?.full_name || user?.user_metadata?.full_name || 'User';
+  const displayName = String(profileData?.full_name || user?.user_metadata?.full_name || 'User');
   const initials = displayName.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
 
   return (

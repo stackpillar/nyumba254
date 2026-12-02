@@ -91,7 +91,7 @@ export default function HomeScreen({ navigation }: any) {
         }
         renderItem={({ item }) => (
           <ListingCard
-            l={item}
+          listing={item}
             onPress={() => navigation.navigate('Listing', { id: item.id })}
           />
         )}

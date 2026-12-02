@@ -127,7 +127,10 @@ export default function ListingScreen({ route, navigation }: any) {
     commercial: { bg: '#1A1A18', text: '#FFFFFF' },
   };
 
-  const catColors = categoryColors[listing.category] || categoryColors.apartment;
+  const catColors = categoryColors[listing.category] ?? {
+    bg: '#0F6E56',
+    text: '#FFFFFF',
+  };
 
   return (
     <ScrollView style={[styles.container, { backgroundColor: theme.colors.background }]} contentContainerStyle={styles.content}>
@@ -328,7 +331,7 @@ export default function ListingScreen({ route, navigation }: any) {
   );
 }
 
-function DetailItem({ label, value }: { label: string; value: string }) {
+function DetailItem({ label, value }: { label: string; value: React.ReactNode }) {
   const { theme } = useTheme();
   return (
     <View style={styles.detailItem}>
@@ -344,7 +347,7 @@ const styles = StyleSheet.create({
   gallery: {
     width: '100%',
     aspectRatio: 4 / 3,
-    backgroundColor: theme.colors.muted,
+    backgroundColor: '#EDECE6',
     position: 'relative',
   },
   galleryImage: {
@@ -399,7 +402,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.5)',
   },
   thumbnailActive: {
-    borderColor: theme.colors.primary,
+    borderColor: '#0F6E56',
   },
   thumbnailImage: {
     width: '100%',
@@ -443,6 +446,3 @@ const styles = StyleSheet.create({
   detailLabel: { fontSize: 12, marginBottom: 4 },
   detailValue: { fontSize: 16, fontWeight: '600' },
 });
-
-// Need to import useTheme
-import { useTheme } from '@nyumba254/ui';

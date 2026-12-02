@@ -7,7 +7,7 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import { ListingCard, Button, Badge, Avatar } from '@nyumba254/ui';
-import { formatPrice, formatRelativeTime, getInitials } from '@nyumba254/core';
+import { formatPrice, formatRelativeTime, getInitials } from '@nyumba254/core/utils';
 import { cn } from '@nyumba254/design-system';
 
 interface ListingDetailProps {
@@ -119,7 +119,10 @@ export function ListingDetail({ listingId }: ListingDetailProps) {
     commercial: { bg: '#1A1A18', text: '#FFFFFF' },
   };
 
-  const catColors = categoryColors[listing.category] || categoryColors.apartment;
+  const catColors = categoryColors[listing.category] ?? {
+    bg: '#0F6E56',
+    text: '#FFFFFF',
+  };
 
   return (
     <article className="min-h-screen bg-white">

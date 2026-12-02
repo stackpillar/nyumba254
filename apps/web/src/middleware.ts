@@ -6,10 +6,14 @@ import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import type { Database } from '@nyumba254/core';
 
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'https://vliuuloyfhyxcsuchpss.supabase.co';
-const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+const SUPABASE_URL = process.env['NEXT_PUBLIC_SUPABASE_URL'] ?? 'https://vliuuloyfhyxcsuchpss.supabase.co';
+const SUPABASE_ANON_KEY = process.env['NEXT_PUBLIC_SUPABASE_ANON_KEY'] ?? '';
 
 export async function middleware(request: NextRequest) {
+  if (!SUPABASE_ANON_KEY) {
+    throw new Error('Missing NEXT_PUBLIC_SUPABASE_ANON_KEY');
+  }
+
   let response = NextResponse.next({
     request: {
       headers: request.headers,
@@ -24,7 +28,7 @@ export async function middleware(request: NextRequest) {
         getAll() {
           return request.cookies.getAll();
         },
-        setAll(cookiesToSet) {
+        setAll(cookiesToSet: { name: string; value: string; options: CookieOptions }[]) {
           cookiesToSet.forEach(({ name, value, options }) => {
             request.cookies.set(name, value);
             response.cookies.set(name, value, options);
@@ -76,6 +80,7 @@ export async function middleware(request: NextRequest) {
   if (listerPageMatch) {
     // Rewrite to storefront page with handle parameter
     const handle = listerPageMatch[1];
+    if (!handle) return response;
     const url = request.nextUrl.clone();
     url.pathname = '/storefront';
     url.searchParams.set('handle', handle);

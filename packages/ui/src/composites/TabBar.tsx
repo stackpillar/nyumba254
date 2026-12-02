@@ -98,7 +98,7 @@ const baseStyles = StyleSheet.create({
   },
 });
 
-export const TabBar = React.forwardRef<HTMLDivElement, TabBarProps>(
+export const TabBar = React.forwardRef<React.ElementRef<typeof View>, TabBarProps>(
   (
     { items, activeTab, onTabPress, className, style },
     ref

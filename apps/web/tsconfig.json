@@ -3,14 +3,42 @@
   "compilerOptions": {
     "baseUrl": ".",
     "paths": {
-      "@nyumba254/*": ["../../packages/*/src"],
-      "@nyumba254/core": ["../../packages/core/src"],
-      "@nyumba254/ui": ["../../packages/ui/src"],
-      "@nyumba254/design-system": ["../../packages/design-system/src"],
-      "@/*": ["./src/*"]
+      "@nyumba254/*": [
+        "../../packages/*/src"
+      ],
+      "@nyumba254/core": [
+        "../../packages/core/src"
+      ],
+      "@nyumba254/ui": [
+        "../../packages/ui/src"
+      ],
+      "@nyumba254/design-system": [
+        "../../packages/design-system/src"
+      ],
+      "@/*": [
+        "./src/*"
+      ]
     },
-    "plugins": [{ "name": "next" }]
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "allowJs": true,
+    "noEmit": true,
+    "incremental": true,
+    "jsx": "preserve"
   },
-  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
-  "exclude": ["node_modules", "dist", "build", ".next"]
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".next/types/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "build",
+    ".next"
+  ]
 }

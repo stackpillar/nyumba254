@@ -145,3 +145,11 @@ export const throttle = <T extends (...args: unknown[]) => unknown>(
 export const classNames = (...classes: (string | boolean | undefined | null)[]): string => {
   return classes.filter(Boolean).join(' ');
 };
+
+export const CATEGORIES = {
+  apartment: { label: 'Apartments' },
+  house: { label: 'Houses' },
+  boarding: { label: 'Boarding rooms' },
+  airbnb: { label: 'Holiday rentals' },
+  commercial: { label: 'Shops & offices' },
+} as const;

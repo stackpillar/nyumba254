@@ -71,7 +71,7 @@ const shimmerKeyframes = {
   '100%': { backgroundPosition: '-200% 0' },
 };
 
-export const Skeleton = React.forwardRef<HTMLDivElement, SkeletonProps>(
+export const Skeleton = React.forwardRef<React.ElementRef<typeof View>, SkeletonProps>(
   (
     {
       variant = 'rectangular',

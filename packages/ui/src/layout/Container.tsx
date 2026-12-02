@@ -4,7 +4,7 @@
  */
 
 import React from 'react';
-import { View, StyleSheet, ScrollView, SafeAreaView } from 'react-native';
+import { View, Text, StyleSheet, ScrollView as NativeScrollView, SafeAreaView } from 'react-native';
 import { cn } from '@nyumba254/design-system';
 
 export interface ContainerProps {
@@ -40,7 +40,7 @@ const baseStyles = StyleSheet.create({
   },
 });
 
-export const Container = React.forwardRef<HTMLDivElement, ContainerProps>(
+export const Container = React.forwardRef<React.ElementRef<typeof View>, ContainerProps>(
   (
     { children, size = 'xl', padding = 'md', className, style, ...props },
     ref
@@ -108,9 +108,9 @@ const flexDirectionStyles = {
 const wrapStyles = {
   true: 'wrap',
   false: 'nowrap',
-};
+} as const;
 
-export const Stack = React.forwardRef<HTMLDivElement, StackProps>(
+export const Stack = React.forwardRef<React.ElementRef<typeof View>, StackProps>(
   (
     {
       children,
@@ -134,7 +134,7 @@ export const Stack = React.forwardRef<HTMLDivElement, StackProps>(
             gap: gapStyles[gap],
             alignItems: alignStyles[align],
             justifyContent: justifyStyles[justify],
-            flexWrap: wrapStyles[wrap.toString()],
+            flexWrap: wrap ? wrapStyles.true : wrapStyles.false,
           },
           style,
         ]}
@@ -158,14 +158,14 @@ export interface GridProps {
   style?: any;
 }
 
-export const Grid = React.forwardRef<HTMLDivElement, GridProps>(
+export const Grid = React.forwardRef<React.ElementRef<typeof View>, GridProps>(
   (
     { children, columns = 3, gap = 'md', responsive = true, className, style, ...props },
     ref
   ) => {
     // For React Native, we use a flat list approach
     // Web version would use CSS Grid
-    const columnWidth = `calc(100% / ${columns})`;
+    const columnWidth = `${100 / columns}%` as const;
 
     return (
       <View
@@ -185,7 +185,7 @@ export const Grid = React.forwardRef<HTMLDivElement, GridProps>(
           if (React.isValidElement(child)) {
             return React.cloneElement(child, {
               style: [
-                { flex: `0 0 ${columnWidth}`, maxWidth: columnWidth },
+                { flexGrow: 0, flexShrink: 0, flexBasis: columnWidth, maxWidth: columnWidth },
                 child.props.style,
               ],
             });
@@ -208,7 +208,7 @@ export interface SectionProps {
   style?: any;
 }
 
-export const Section = React.forwardRef<HTMLDivElement, SectionProps>(
+export const Section = React.forwardRef<React.ElementRef<typeof View>, SectionProps>(
   (
     { children, title, subtitle, action, className, style, ...props },
     ref
@@ -249,7 +249,7 @@ export interface PageShellProps {
   style?: any;
 }
 
-export const PageShell = React.forwardRef<HTMLDivElement, PageShellProps>(
+export const PageShell = React.forwardRef<React.ElementRef<typeof SafeAreaView>, PageShellProps>(
   (
     { children, header, footer, sidebar, className, style, ...props },
     ref
@@ -285,13 +285,13 @@ export interface ScrollViewProps {
   style?: any;
 }
 
-export const ScrollView = React.forwardRef<HTMLDivElement, ScrollViewProps>(
+export const ScrollView = React.forwardRef<React.ElementRef<typeof NativeScrollView>, ScrollViewProps>(
   (
     { children, horizontal = false, showsScrollIndicator = false, contentContainerStyle, className, style, ...props },
     ref
   ) => {
     return (
-      <ScrollView
+      <NativeScrollView
         ref={ref}
         horizontal={horizontal}
         showsHorizontalScrollIndicator={showsScrollIndicator}
@@ -302,7 +302,7 @@ export const ScrollView = React.forwardRef<HTMLDivElement, ScrollViewProps>(
         {...props}
       >
         {children}
-      </ScrollView>
+      </NativeScrollView>
     );
   }
 );

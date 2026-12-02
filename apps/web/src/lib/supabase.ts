@@ -3,11 +3,15 @@
  * Uses @supabase/ssr for cookie-based auth
  */
 
-import { createBrowserClient, createServerClient, type SupabaseClient } from '@supabase/ssr';
+import {
+  createBrowserClient,
+  createServerClient as createSupabaseServerClient,
+  type CookieOptions,
+} from '@supabase/ssr';
 import type { Database } from '@nyumba254/core';
 
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'https://vliuuloyfhyxcsuchpss.supabase.co';
-const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+const SUPABASE_URL = process.env['NEXT_PUBLIC_SUPABASE_URL'] ?? 'https://vliuuloyfhyxcsuchpss.supabase.co';
+const SUPABASE_ANON_KEY = process.env['NEXT_PUBLIC_SUPABASE_ANON_KEY'] ?? '';
 
 if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
   throw new Error('Missing Supabase environment variables');
@@ -16,7 +20,7 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
 /**
  * Create a browser client for client components
  */
-export function createClient(): SupabaseClient<Database> {
+export function createClient() {
   return createBrowserClient<Database>(SUPABASE_URL, SUPABASE_ANON_KEY, {
     auth: {
       autoRefreshToken: true,
@@ -32,17 +36,15 @@ export function createClient(): SupabaseClient<Database> {
  */
 export function createServerClient(
   cookieStore: {
-    get: (name: string) => { value: string } | undefined;
-    set: (name: string, value: string, options?: unknown) => void;
+    getAll: () => { name: string; value: string }[];
+    set: (name: string, value: string, options?: CookieOptions) => void;
     delete: (name: string) => void;
   }
-): SupabaseClient<Database> {
-  return createServerClient<Database>(SUPABASE_URL, SUPABASE_ANON_KEY, {
+) {
+  return createSupabaseServerClient<Database>(SUPABASE_URL, SUPABASE_ANON_KEY, {
     cookies: {
-      getAll() {
-        return cookieStore.getAll?.() ?? [];
-      },
-      setAll(cookiesToSet) {
+      getAll: () => cookieStore.getAll(),
+      setAll(cookiesToSet: { name: string; value: string; options: CookieOptions }[]) {
         try {
           cookiesToSet.forEach(({ name, value, options }) => {
             cookieStore.set(name, value, options);
@@ -60,9 +62,9 @@ export function createServerClient(
 /**
  * Get the singleton browser client
  */
-let browserClient: SupabaseClient<Database> | null = null;
+let browserClient: ReturnType<typeof createClient> | null = null;
 
-export function getBrowserClient(): SupabaseClient<Database> {
+export function getBrowserClient() {
   if (typeof window === 'undefined') {
     throw new Error('getBrowserClient() can only be called in browser environment');
   }
@@ -77,7 +79,7 @@ export function getBrowserClient(): SupabaseClient<Database> {
 /**
  * Create a client with user's access token (for RLS)
  */
-export function createUserClient(accessToken: string): SupabaseClient<Database> {
+export function createUserClient(accessToken: string) {
   return createBrowserClient<Database>(SUPABASE_URL, SUPABASE_ANON_KEY, {
     global: {
       headers: {
@@ -88,4 +90,4 @@ export function createUserClient(accessToken: string): SupabaseClient<Database> 
 }
 
 // Export types
-export type { SupabaseClient } from '@supabase/ssr';
+export type { SupabaseClient } from '@supabase/supabase-js';

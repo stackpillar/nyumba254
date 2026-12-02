@@ -33,11 +33,11 @@ let serviceClient: SupabaseClient<Database> | null = null;
  * Uses localStorage for session persistence
  */
 export function getBrowserClient(): SupabaseClient<Database> {
-  if (typeof window === 'undefined') {
-    throw new Error('getBrowserClient() can only be called in browser environment');
-  }
-
   if (!browserClient) {
+    if (typeof window === 'undefined') {
+      throw new Error('getBrowserClient() requires a browser or configured native client');
+    }
+
     browserClient = createClient<Database>(SUPABASE_URL, SUPABASE_ANON_KEY ?? '', {
       auth: {
         autoRefreshToken: true,
@@ -57,6 +57,10 @@ export function getBrowserClient(): SupabaseClient<Database> {
   }
 
   return browserClient;
+}
+
+export function configureSupabaseClient(client: SupabaseClient<Database>): void {
+  browserClient = client;
 }
 
 /**
@@ -141,6 +145,8 @@ export function createSupabaseClient(
     ...options,
   });
 }
+
+export const createBrowserClient = getBrowserClient;
 
 /**
  * Create a client with user's access token (for RLS)

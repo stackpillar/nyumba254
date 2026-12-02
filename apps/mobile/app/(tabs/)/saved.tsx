@@ -42,7 +42,7 @@ export default function SavedScreen({ navigation }: any) {
         keyExtractor={(l) => l.id}
         renderItem={({ item }) => (
           <ListingCard
-            l={item}
+            listing={item}
             onPress={() => navigation.navigate('Listing', { id: item.id })}
           />
         )}

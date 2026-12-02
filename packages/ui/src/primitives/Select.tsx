@@ -89,7 +89,7 @@ const baseStyles = StyleSheet.create({
   divider: { height: 1, backgroundColor: '#E0DED8', marginHorizontal: 14 },
 });
 
-export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
+export const Select = React.forwardRef<React.ElementRef<typeof TouchableOpacity>, SelectProps>(
   (
     {
       label,

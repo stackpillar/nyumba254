@@ -215,7 +215,7 @@ const baseStyles = StyleSheet.create({
   },
 });
 
-export const SearchBox = React.forwardRef<HTMLDivElement, SearchBoxProps>(
+export const SearchBox = React.forwardRef<React.ElementRef<typeof View>, SearchBoxProps>(
   (
     {
       query,
@@ -237,13 +237,8 @@ export const SearchBox = React.forwardRef<HTMLDivElement, SearchBoxProps>(
   ) => {
     const [showFilters, setShowFilters] = React.useState(false);
 
-    const handleSubmit = (e: any) => {
-      e.preventDefault();
-      onSearch();
-    };
-
     return (
-      <form ref={ref} onSubmit={handleSubmit} style={[baseStyles.container, style]} className={cn(className)}>
+      <View ref={ref} style={[baseStyles.container, style]} className={cn(className)}>
         <View style={baseStyles.mainRow}>
           <View style={baseStyles.inputWrapper}>
             <TextInput
@@ -256,6 +251,7 @@ export const SearchBox = React.forwardRef<HTMLDivElement, SearchBoxProps>(
               autoCorrect={false}
               spellCheck={false}
               returnKeyType="search"
+              onSubmitEditing={onSearch}
             />
           </View>
           <TouchableOpacity style={baseStyles.searchButton} onPress={onSearch} activeOpacity={0.9}>
@@ -305,7 +301,7 @@ export const SearchBox = React.forwardRef<HTMLDivElement, SearchBoxProps>(
             />
           </View>
         )}
-      </form>
+      </View>
     );
   }
 );

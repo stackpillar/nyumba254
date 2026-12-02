@@ -78,7 +78,8 @@
 
 @layer components {
   .skip-link {
-    @apply absolute -left-9999 top-0 bg-primary text-white px-4 py-2 rounded-br-lg z-[100001] font-semibold text-sm;
+    @apply absolute top-0 bg-primary text-white px-4 py-2 rounded-br-lg z-[100001] font-semibold text-sm;
+    left: -9999px;
   }
   .skip-link:focus {
     @apply left-0;

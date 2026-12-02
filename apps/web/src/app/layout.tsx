@@ -7,7 +7,6 @@ import { Inter, Playfair_Display, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 import { Providers } from './providers';
 import { NavBar } from '@nyumba254/ui';
-import { Toaster } from './components/Toaster';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -119,7 +118,6 @@ export default function RootLayout({
           </a>
           <NavBar />
           <main id="main-content">{children}</main>
-          <Toaster />
         </Providers>
         <script
           dangerouslySetInnerHTML={{
