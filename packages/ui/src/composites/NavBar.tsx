@@ -8,6 +8,7 @@ import { View, Text, Image, StyleSheet, TouchableOpacity, Pressable } from 'reac
 import { Button } from '../primitives/Button';
 import { Avatar } from '../primitives/Avatar';
 import { cn } from '@nyumba254/design-system';
+import { webProps } from '../web-props';
 
 export interface NavBarProps {
   title?: string;
@@ -97,7 +98,7 @@ const baseStyles = StyleSheet.create({
   },
 });
 
-export const NavBar = React.forwardRef<HTMLDivElement, NavBarProps>(
+export const NavBar = React.forwardRef<View, NavBarProps>(
   (
     {
       title,
@@ -114,7 +115,7 @@ export const NavBar = React.forwardRef<HTMLDivElement, NavBarProps>(
     ref
   ) => {
     return (
-      <View ref={ref} style={[baseStyles.nav, style]} className={cn(className)}>
+      <View ref={ref} style={[baseStyles.nav, style]} {...webProps(className)}>
         <View style={baseStyles.left}>
           {showBack && (
             <TouchableOpacity onPress={onBack} activeOpacity={0.8} style={baseStyles.backButton}>

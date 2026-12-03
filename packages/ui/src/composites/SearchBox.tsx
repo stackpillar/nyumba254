@@ -8,6 +8,7 @@ import { View, Text, TextInput, StyleSheet, TouchableOpacity, ScrollView, Modal 
 import { Select } from '../primitives/Select';
 import { Button } from '../primitives/Button';
 import { cn } from '@nyumba254/design-system';
+import { webProps } from '../web-props';
 
 export interface SearchBoxProps {
   query: string;
@@ -18,12 +19,17 @@ export interface SearchBoxProps {
     area: string;
     budget: string;
     beds: string;
+    category?: string;
+    sort?: string;
+    maxPrice?: string;
   };
   onFilterChange: (filter: string, value: string) => void;
   counties: Array<{ value: string; label: string }>;
   areas: Array<{ value: string; label: string }>;
   budgets: Array<{ value: string; label: string }>;
   beds: Array<{ value: string; label: string }>;
+  categories?: Array<{ value: string; label: string }>;
+  sorts?: Array<{ value: string; label: string }>;
   showMoreFilters?: boolean;
   onToggleFilters?: () => void;
   placeholder?: string;
@@ -215,7 +221,7 @@ const baseStyles = StyleSheet.create({
   },
 });
 
-export const SearchBox = React.forwardRef<HTMLDivElement, SearchBoxProps>(
+export const SearchBox = React.forwardRef<View, SearchBoxProps>(
   (
     {
       query,
@@ -227,6 +233,8 @@ export const SearchBox = React.forwardRef<HTMLDivElement, SearchBoxProps>(
       areas,
       budgets,
       beds,
+      categories,
+      sorts,
       showMoreFilters = false,
       onToggleFilters,
       placeholder = 'Try "2 bedroom Kilimani under 50k"',
@@ -237,13 +245,8 @@ export const SearchBox = React.forwardRef<HTMLDivElement, SearchBoxProps>(
   ) => {
     const [showFilters, setShowFilters] = React.useState(false);
 
-    const handleSubmit = (e: any) => {
-      e.preventDefault();
-      onSearch();
-    };
-
     return (
-      <form ref={ref} onSubmit={handleSubmit} style={[baseStyles.container, style]} className={cn(className)}>
+      <View ref={ref as any} style={[baseStyles.container, style]} {...webProps(className)}>
         <View style={baseStyles.mainRow}>
           <View style={baseStyles.inputWrapper}>
             <TextInput
@@ -256,6 +259,7 @@ export const SearchBox = React.forwardRef<HTMLDivElement, SearchBoxProps>(
               autoCorrect={false}
               spellCheck={false}
               returnKeyType="search"
+              onSubmitEditing={onSearch}
             />
           </View>
           <TouchableOpacity style={baseStyles.searchButton} onPress={onSearch} activeOpacity={0.9}>
@@ -275,6 +279,15 @@ export const SearchBox = React.forwardRef<HTMLDivElement, SearchBoxProps>(
 
         {showFilters && (
           <View style={baseStyles.filterRow}>
+            {categories && (
+              <Select
+                options={categories}
+                value={filters.category ?? ''}
+                onChange={(v) => onFilterChange('category', v)}
+                placeholder="All categories"
+                style={baseStyles.filterSelect}
+              />
+            )}
             <Select
               options={counties}
               value={filters.county}
@@ -303,9 +316,18 @@ export const SearchBox = React.forwardRef<HTMLDivElement, SearchBoxProps>(
               placeholder="Any beds"
               style={baseStyles.filterSelect}
             />
+            {sorts && (
+              <Select
+                options={sorts}
+                value={filters.sort ?? ''}
+                onChange={(v) => onFilterChange('sort', v)}
+                placeholder="Sort"
+                style={baseStyles.filterSelect}
+              />
+            )}
           </View>
         )}
-      </form>
+      </View>
     );
   }
 );

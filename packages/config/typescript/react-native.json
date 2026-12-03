@@ -1,8 +1,7 @@
 {
   "extends": "./base.json",
   "compilerOptions": {
-    "jsx": "react-jsx",
-    "jsxImportSource": "react-native",
+    "jsx": "react",
     "plugins": [
       {
         "name": "react-native"
@@ -15,7 +14,7 @@
       "@nyumba254/design-system": ["../packages/design-system/src"],
       "@/*": ["./src/*"]
     },
-    "types": ["react-native", "@types/react", "@types/react-native"]
+    "types": ["@types/react"]
   },
   "include": ["**/*.ts", "**/*.tsx", "expo-env.d.ts"],
   "exclude": ["node_modules", "dist", "build", ".expo"]

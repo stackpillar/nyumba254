@@ -3,9 +3,11 @@
  */
 
 import { getBrowserClient, getServiceClient } from '../lib/supabase';
-import type { Database } from '../types';
+import type { Database } from '../types/database';
 
 type Payment = Database['public']['Tables']['payments']['Row'];
+type PaymentInsert = Database['public']['Tables']['payments']['Insert'];
+type PaymentUpdate = Database['public']['Tables']['viewing_requests']['Update'];
 
 export async function getPaymentHistory(
   options?: {
@@ -19,12 +21,9 @@ export async function getPaymentHistory(
 
   if (!user.data.user) return [];
 
-  let query = (client as any)
+  let query = client
     .from('payments')
-    .select(`
-      *,
-      listings(title, area, listing_number)
-    `)
+    .select('*')
     .eq('seller_id', user.data.user.id)
     .order('created_at', { ascending: false });
 
@@ -42,7 +41,7 @@ export async function getPaymentHistory(
 
   if (error) throw new Error(`Failed to load payment history: ${error.message}`);
 
-  return (data ?? []) as Payment[];
+  return data ?? [];
 }
 
 export async function getPaymentSummary(): Promise<{
@@ -58,9 +57,9 @@ export async function getPaymentSummary(): Promise<{
     return { totalPaid: 0, totalPending: 0, totalRefunded: 0, count: 0 };
   }
 
-  const { data, error } = await (client as any)
+  const { data, error } = await client
     .from('payments')
-    .select('amount, status')
+    .select('*')
     .eq('seller_id', user.data.user.id);
 
   if (error) {
@@ -71,11 +70,12 @@ export async function getPaymentSummary(): Promise<{
   let totalPending = 0;
   let totalRefunded = 0;
 
-  data?.forEach((p: any) => {
+  (data ?? []).forEach((p: Payment) => {
     const amount = Number(p.amount) || 0;
-    if (p.status === 'completed') totalPaid += amount;
-    else if (p.status === 'pending') totalPending += amount;
-    else if (p.status === 'refunded') totalRefunded += amount;
+    const status = p.status ?? 'unknown';
+    if (status === 'completed') totalPaid += amount;
+    else if (status === 'pending') totalPending += amount;
+    else if (status === 'refunded') totalRefunded += amount;
   });
 
   return {
@@ -132,13 +132,13 @@ export async function exportPaymentsCSV(
   const payments = await getPaymentHistory(options);
 
   const headers = ['Date', 'Listing', 'Reference', 'Amount', 'Status', 'Method'];
-  const rows = payments.map((p: any) => [
-    new Date(p.created_at).toLocaleDateString('en-KE'),
-    p.title ?? `Listing #${p.id ?? 'N/A'}`,
+  const rows = payments.map((p) => [
+    new Date(p.created_at ?? Date.now()).toLocaleDateString('en-KE'),
+    p.listing_id ?? 'N/A',
     p.reference,
     `KES ${Number(p.amount).toLocaleString('en-KE')}`,
     p.status,
-    p.status === 'paid' ? 'M-Pesa' : p.status,
+    p.method ?? 'M-Pesa',
   ]);
 
   return [headers.join(','), ...rows.map(r => r.join(','))].join('\n');

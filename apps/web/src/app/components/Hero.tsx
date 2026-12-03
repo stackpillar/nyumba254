@@ -9,6 +9,8 @@ import Image from 'next/image';
 import { SearchBox, Button } from '@nyumba254/ui';
 import { cn } from '@nyumba254/design-system';
 
+const placeholderText = 'Try "2 bedroom Kilimani under 50k"';
+
 export function Hero() {
   const [activeSlide, setActiveSlide] = useState(0);
   const [showFilters, setShowFilters] = useState(false);
@@ -125,7 +127,7 @@ export function Hero() {
             beds={beds}
             showMoreFilters={showFilters}
             onToggleFilters={() => setShowFilters(!showFilters)}
-            placeholder="Try "2 bedroom Kilimani under 50k""
+            placeholder={placeholderText}
           />
 
           {/* Quick Actions */}

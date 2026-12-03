@@ -2,6 +2,44 @@
  * Core Utilities
  */
 
+/** Listing categories — mirrors NK_CATEGORIES from the website. */
+export const CATEGORIES = {
+  apartment: { label: 'Apartment', group: 'standard' },
+  house: { label: 'House', group: 'standard' },
+  boarding: { label: 'Boarding House', group: 'boarding' },
+  airbnb: { label: 'Airbnb / Holiday Rental', group: 'airbnb' },
+  commercial: { label: 'Shops & Offices', group: 'commercial' },
+} as const;
+
+export type CategoryKey = keyof typeof CATEGORIES;
+
+/** Amenity columns — mirrors NK_AMENITIES from the website. */
+export const AMENITIES = [
+  { key: 'has_water', label: 'Water supply' },
+  { key: 'has_electricity', label: 'Electricity' },
+  { key: 'has_security', label: 'Security' },
+  { key: 'has_solar', label: 'Solar power' },
+  { key: 'has_wifi', label: 'WiFi' },
+  { key: 'has_parking', label: 'Parking' },
+  { key: 'has_balcony', label: 'Balcony' },
+  { key: 'has_private_bathroom', label: 'Private bathroom' },
+  { key: 'has_shared_bathroom', label: 'Shared bathroom' },
+  { key: 'has_study_area', label: 'Study area' },
+  { key: 'has_gym', label: 'Gym' },
+  { key: 'has_pool', label: 'Swimming pool' },
+  { key: 'has_pets_allowed', label: 'Pets allowed' },
+  { key: 'has_backup_power', label: 'Backup power' },
+] as const;
+
+/** Account roles — mirrors the website's registration wizard. */
+export const ACCOUNT_TYPES = [
+  { value: 'buyer', label: 'Tenant / Buyer' },
+  { value: 'owner', label: 'Property owner' },
+  { value: 'caretaker', label: 'Caretaker' },
+  { value: 'agent', label: 'Agent' },
+  { value: 'company', label: 'Company' },
+] as const;
+
 export const formatPrice = (
   price: number,
   frequency: string,

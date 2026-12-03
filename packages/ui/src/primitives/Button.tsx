@@ -4,11 +4,12 @@
  */
 
 import React from 'react';
-import { Pressable, Text, StyleSheet, View } from 'react-native';
-import { cn } from '@nyumba254/design-system';
+import { Pressable, Text, StyleSheet, View, type ViewStyle } from 'react-native';
 
-export interface ButtonProps extends React.ComponentPropsWithoutRef<'button'> {
-  children: React.ReactNode;
+export interface ButtonProps {
+  children?: React.ReactNode;
+  /** Convenience prop — same as children, used on React Native. */
+  title?: string;
   variant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'destructive' | 'success';
   size?: 'sm' | 'md' | 'lg' | 'xl';
   fullWidth?: boolean;
@@ -17,74 +18,50 @@ export interface ButtonProps extends React.ComponentPropsWithoutRef<'button'> {
   rightIcon?: React.ReactNode;
   disabled?: boolean;
   onPress?: () => void;
+  /** Web click handler (react-native-web); called alongside onPress. */
+  onClick?: (event?: unknown) => void;
   type?: 'button' | 'submit' | 'reset';
+  style?: any;
+  className?: string;
 }
 
-const baseStyles = StyleSheet.create({
-  button: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 10,
-    fontFamily: 'Inter_600SemiBold',
-    transition: 'all 150ms ease-out',
-  },
-  content: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  icon: {
-    marginHorizontal: 4,
-  },
-  loading: {
-    opacity: 0.7,
-  },
-  sizes: {
-    sm: { paddingVertical: 8, paddingHorizontal: 12, fontSize: 13, minHeight: 36 },
-    md: { paddingVertical: 10, paddingHorizontal: 16, fontSize: 14, minHeight: 44 },
-    lg: { paddingVertical: 12, paddingHorizontal: 20, fontSize: 15, minHeight: 48 },
-    xl: { paddingVertical: 14, paddingHorizontal: 24, fontSize: 16, minHeight: 52 },
-  },
-});
-
-const variantStyles = {
-  primary: {
-    backgroundColor: '#0F6E56',
-    borderWidth: 0,
-    color: '#FFFFFF',
-  },
-  secondary: {
-    backgroundColor: '#EDE9FE',
-    borderWidth: 0,
-    color: '#5B21B6',
-  },
-  outline: {
-    backgroundColor: 'transparent',
-    borderWidth: 1.5,
-    borderColor: '#0F6E56',
-    color: '#0F6E56',
-  },
-  ghost: {
-    backgroundColor: 'transparent',
-    borderWidth: 0,
-    color: '#0F6E56',
-  },
-  destructive: {
-    backgroundColor: '#C53030',
-    borderWidth: 0,
-    color: '#FFFFFF',
-  },
-  success: {
-    backgroundColor: '#0F6E56',
-    borderWidth: 0,
-    color: '#FFFFFF',
-  },
+const buttonBase: ViewStyle = {
+  flexDirection: 'row',
+  alignItems: 'center',
+  justifyContent: 'center',
+  borderRadius: 10,
 };
 
-export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
+const contentBase: ViewStyle = {
+  flexDirection: 'row',
+  alignItems: 'center',
+  justifyContent: 'center',
+};
+
+const iconBase: ViewStyle = {
+  marginHorizontal: 4,
+};
+
+const sizes: Record<string, ViewStyle & { fontSize: number }> = {
+  sm: { paddingVertical: 8, paddingHorizontal: 12, fontSize: 13, minHeight: 36 },
+  md: { paddingVertical: 10, paddingHorizontal: 16, fontSize: 14, minHeight: 44 },
+  lg: { paddingVertical: 12, paddingHorizontal: 20, fontSize: 15, minHeight: 48 },
+  xl: { paddingVertical: 14, paddingHorizontal: 24, fontSize: 16, minHeight: 52 },
+};
+
+const variantStyles: Record<string, ViewStyle & { color: string }> = {
+  primary: { backgroundColor: '#0F6E56', borderWidth: 0, color: '#FFFFFF' },
+  secondary: { backgroundColor: '#EDE9FE', borderWidth: 0, color: '#5B21B6' },
+  outline: { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: '#0F6E56', color: '#0F6E56' },
+  ghost: { backgroundColor: 'transparent', borderWidth: 0, color: '#0F6E56' },
+  destructive: { backgroundColor: '#C53030', borderWidth: 0, color: '#FFFFFF' },
+  success: { backgroundColor: '#0F6E56', borderWidth: 0, color: '#FFFFFF' },
+};
+
+export const Button = React.forwardRef<View, ButtonProps>(
   (
     {
+      title,
       children,
       variant = 'primary',
       size = 'md',
@@ -94,44 +71,49 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       rightIcon,
       disabled,
       onPress,
+      onClick,
       style,
       className,
-      ...props
     },
     ref
   ) => {
     const isDisabled = disabled || loading;
-    const sizeStyle = baseStyles.sizes[size];
-    const variantStyle = variantStyles[variant];
+    const sizeStyle = sizes[size]!;
+    const variantStyle = variantStyles[variant]!;
+
+    const handlePress = () => {
+      onPress?.();
+      onClick?.();
+    };
 
     return (
       <Pressable
         ref={ref}
-        onPress={onPress}
+        onPress={handlePress}
         disabled={isDisabled}
         accessibilityRole="button"
         accessibilityState={{ disabled: isDisabled, busy: loading }}
         style={[
-          baseStyles.button,
+          buttonBase,
           sizeStyle,
           variantStyle,
           fullWidth && { width: '100%' },
           isDisabled && { opacity: 0.5 },
           style,
         ]}
-        {...props}
+        {...(className ? { className } : {})}
       >
         {loading ? (
-          <View style={baseStyles.content}>
+          <View style={contentBase}>
             <Text style={{ color: variantStyle.color }}>Loading...</Text>
           </View>
         ) : (
-          <View style={baseStyles.content}>
-            {leftIcon && <View style={baseStyles.icon}>{leftIcon}</View>}
+          <View style={contentBase}>
+            {leftIcon ? <View style={iconBase}>{leftIcon}</View> : null}
             <Text style={{ color: variantStyle.color, fontSize: sizeStyle.fontSize, fontFamily: 'Inter_600SemiBold' }}>
-              {children}
+              {title ?? children}
             </Text>
-            {rightIcon && <View style={baseStyles.icon}>{rightIcon}</View>}
+            {rightIcon ? <View style={iconBase}>{rightIcon}</View> : null}
           </View>
         )}
       </Pressable>

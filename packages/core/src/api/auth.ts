@@ -2,7 +2,7 @@
  * Authentication API
  */
 
-import { getBrowserClient, getServerClient, getServiceClient } from '../lib/supabase';
+import { getBrowserClient, getServerClient, getServiceClient, getAuthRedirectUrl } from '../lib/supabase';
 import type { AuthUser, Session } from '../types';
 
 export async function signInWithEmail(email: string): Promise<{ error: Error | null }> {
@@ -10,7 +10,7 @@ export async function signInWithEmail(email: string): Promise<{ error: Error | n
   const { error } = await (client as any).auth.signInWithOtp({
     email,
     options: {
-      emailRedirectTo: `${window.location.origin}/auth/callback`,
+      emailRedirectTo: getAuthRedirectUrl(),
     },
   });
   return { error };
@@ -21,7 +21,30 @@ export async function signUpWithEmail(email: string, metadata?: { full_name?: st
   const { error } = await (client as any).auth.signInWithOtp({
     email,
     options: {
-      emailRedirectTo: `${window.location.origin}/auth/callback`,
+      emailRedirectTo: getAuthRedirectUrl(),
+      data: metadata,
+    },
+  });
+  return { error };
+}
+
+export async function signInWithPassword(email: string, password: string): Promise<{ error: Error | null }> {
+  const client = getBrowserClient();
+  const { error } = await (client as any).auth.signInWithPassword({ email, password });
+  return { error };
+}
+
+export async function signUpWithPassword(
+  email: string,
+  password: string,
+  metadata?: Record<string, unknown>
+): Promise<{ error: Error | null }> {
+  const client = getBrowserClient();
+  const { error } = await (client as any).auth.signUp({
+    email,
+    password,
+    options: {
+      emailRedirectTo: getAuthRedirectUrl(),
       data: metadata,
     },
   });
@@ -33,8 +56,20 @@ export async function signInWithOAuth(provider: 'google' | 'apple', redirectTo?:
   const { error } = await (client as any).auth.signInWithOAuth({
     provider,
     options: {
-      redirectTo: redirectTo ?? `${window.location.origin}/auth/callback`,
+      redirectTo: redirectTo ?? getAuthRedirectUrl(),
+      skipBrowserRedirect: false,
     },
+  });
+  return { error };
+}
+
+/** Resend the signup confirmation email (website: resend({type:'signup'})). */
+export async function resendSignupConfirmation(email: string): Promise<{ error: Error | null }> {
+  const client = getBrowserClient();
+  const { error } = await (client as any).auth.resend({
+    type: 'signup',
+    email,
+    options: { emailRedirectTo: getAuthRedirectUrl() },
   });
   return { error };
 }
@@ -211,7 +246,7 @@ export function onAuthStateChange(
 export async function resetPassword(email: string): Promise<{ error: Error | null }> {
   const client = getBrowserClient();
   const { error } = await (client as any).auth.resetPasswordForEmail(email, {
-    redirectTo: `${window.location.origin}/reset-password`,
+    redirectTo: getAuthRedirectUrl(),
   });
   return { error };
 }
@@ -233,7 +268,7 @@ export async function verifyOtp(email: string, token: string): Promise<{ error: 
 }
 
 export async function getPublicProfile(handle: string) {
-  const client = getServiceClient();
+  const client = getBrowserClient();
   const { data, error } = await (client as any)
     .from('public_account_profiles')
     .select('*')

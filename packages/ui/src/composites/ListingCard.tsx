@@ -10,6 +10,7 @@ import { Badge } from '../primitives/Badge';
 import { Avatar } from '../primitives/Avatar';
 import { formatPrice, formatRelativeTime, getInitials } from '@nyumba254/core';
 import { cn } from '@nyumba254/design-system';
+import { webProps } from '../web-props';
 
 export interface ListingCardProps {
   listing: {
@@ -44,6 +45,8 @@ export interface ListingCardProps {
   isSaved?: boolean;
   showActions?: boolean;
   compact?: boolean;
+  style?: any;
+  className?: string;
 }
 
 const categoryColors: Record<string, { bg: string; text: string; border?: string }> = {
@@ -53,6 +56,8 @@ const categoryColors: Record<string, { bg: string; text: string; border?: string
   airbnb: { bg: '#FFFFFF', text: '#085041', border: '#0F6E56' },
   commercial: { bg: '#1A1A18', text: '#FFFFFF' },
 };
+
+const DEFAULT_CATEGORY_COLOR = categoryColors['apartment']!;
 
 const freqLabels: Record<string, string> = {
   month: '/mo',
@@ -285,7 +290,7 @@ const baseStyles = StyleSheet.create({
   },
 });
 
-export const ListingCard = React.forwardRef<HTMLDivElement, ListingCardProps>(
+export const ListingCard = React.forwardRef<View, ListingCardProps>(
   (
     {
       listing,
@@ -302,7 +307,7 @@ export const ListingCard = React.forwardRef<HTMLDivElement, ListingCardProps>(
     ref
   ) => {
     const coverPhoto = getCoverPhoto(listing.listing_photos);
-    const catColors = categoryColors[listing.category] || categoryColors.apartment;
+    const catColors = categoryColors[listing.category] ?? DEFAULT_CATEGORY_COLOR;
     const isBoarding = listing.category === 'boarding';
     const pricePrefix = isBoarding ? 'From ' : '';
     const formattedPrice = `${pricePrefix}KES ${Number(listing.price || 0).toLocaleString('en-KE')}${freqLabels[listing.price_frequency] ?? ''}`;
@@ -366,7 +371,7 @@ export const ListingCard = React.forwardRef<HTMLDivElement, ListingCardProps>(
           isCompact && baseStyles.cardCompact,
           style,
         ]}
-        className={cn(className, 'group')}
+        {...webProps(className)}
       >
         <View style={isCompact ? baseStyles.imageWrapperCompact : baseStyles.imageWrapper}>
           {coverPhoto ? (

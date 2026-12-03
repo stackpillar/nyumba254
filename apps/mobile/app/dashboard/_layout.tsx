@@ -1,9 +1,9 @@
 /**
- * Dashboard Layout
+ * Dashboard Layout — seller control panel stack (mirrors the website's
+ * dashboard sections).
  */
 
 import React from 'react';
-import { View, StyleSheet } from 'react-native';
 import { Stack } from 'expo-router';
 import { useTheme } from '@nyumba254/ui';
 
@@ -19,11 +19,12 @@ export default function DashboardLayout() {
         contentStyle: { backgroundColor: theme.colors.background },
       }}
     >
-      <Stack.Screen name="overview" options={{ title: 'Overview' }} />
+      <Stack.Screen name="overview" options={{ title: 'Dashboard' }} />
       <Stack.Screen name="listings" options={{ title: 'My Listings' }} />
       <Stack.Screen name="messages" options={{ title: 'Messages' }} />
       <Stack.Screen name="enquiries" options={{ title: 'Enquiries' }} />
       <Stack.Screen name="viewings" options={{ title: 'Viewings' }} />
+      <Stack.Screen name="payments" options={{ title: 'Payments' }} />
       <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
       <Stack.Screen name="settings" options={{ title: 'Settings' }} />
     </Stack>

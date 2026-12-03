@@ -4,8 +4,8 @@
  */
 
 import React from 'react';
-import { View, StyleSheet, ScrollView, SafeAreaView } from 'react-native';
-import { cn } from '@nyumba254/design-system';
+import { View, Text, StyleSheet, ScrollView as RNScrollView, SafeAreaView, type ViewStyle } from 'react-native';
+import { webProps } from '../web-props';
 
 export interface ContainerProps {
   children: React.ReactNode;
@@ -15,15 +15,15 @@ export interface ContainerProps {
   style?: any;
 }
 
-const sizeStyles = {
+const sizeStyles: Record<string, ViewStyle> = {
   sm: { maxWidth: 640 },
   md: { maxWidth: 768 },
   lg: { maxWidth: 1024 },
   xl: { maxWidth: 1280 },
-  full: { maxWidth: 'none' },
+  full: { maxWidth: '100%' },
 };
 
-const paddingStyles = {
+const paddingStyles: Record<string, ViewStyle> = {
   none: { paddingHorizontal: 0 },
   sm: { paddingHorizontal: 16 },
   md: { paddingHorizontal: 24 },
@@ -33,18 +33,14 @@ const paddingStyles = {
 const baseStyles = StyleSheet.create({
   container: {
     width: '100%',
-    marginHorizontal: 'auto',
   },
   centered: {
     alignItems: 'center',
   },
 });
 
-export const Container = React.forwardRef<HTMLDivElement, ContainerProps>(
-  (
-    { children, size = 'xl', padding = 'md', className, style, ...props },
-    ref
-  ) => {
+export const Container = React.forwardRef<View, ContainerProps>(
+  ({ children, size = 'xl', padding = 'md', className, style }, ref) => {
     return (
       <View
         ref={ref}
@@ -54,8 +50,7 @@ export const Container = React.forwardRef<HTMLDivElement, ContainerProps>(
           paddingStyles[padding],
           style,
         ]}
-        className={cn(className)}
-        {...props}
+        {...webProps(className)}
       >
         {children}
       </View>
@@ -76,7 +71,7 @@ export interface StackProps {
   style?: any;
 }
 
-const gapStyles = {
+const gapStyles: Record<string, number> = {
   none: 0,
   xs: 4,
   sm: 8,
@@ -85,14 +80,14 @@ const gapStyles = {
   xl: 32,
 };
 
-const alignStyles = {
+const alignStyles: Record<string, ViewStyle['alignItems']> = {
   start: 'flex-start',
   center: 'center',
   end: 'flex-end',
   stretch: 'stretch',
 };
 
-const justifyStyles = {
+const justifyStyles: Record<string, ViewStyle['justifyContent']> = {
   start: 'flex-start',
   center: 'center',
   end: 'flex-end',
@@ -100,17 +95,17 @@ const justifyStyles = {
   around: 'space-around',
 };
 
-const flexDirectionStyles = {
+const flexDirectionStyles: Record<string, ViewStyle['flexDirection']> = {
   vertical: 'column',
   horizontal: 'row',
 };
 
-const wrapStyles = {
-  true: 'wrap',
-  false: 'nowrap',
+const flexWrapStyles: Record<string, ViewStyle['flexWrap']> = {
+  wrap: 'wrap',
+  nowrap: 'nowrap',
 };
 
-export const Stack = React.forwardRef<HTMLDivElement, StackProps>(
+export const Stack = React.forwardRef<View, StackProps>(
   (
     {
       children,
@@ -121,7 +116,6 @@ export const Stack = React.forwardRef<HTMLDivElement, StackProps>(
       wrap = false,
       className,
       style,
-      ...props
     },
     ref
   ) => {
@@ -134,12 +128,11 @@ export const Stack = React.forwardRef<HTMLDivElement, StackProps>(
             gap: gapStyles[gap],
             alignItems: alignStyles[align],
             justifyContent: justifyStyles[justify],
-            flexWrap: wrapStyles[wrap.toString()],
+            flexWrap: flexWrapStyles[wrap ? 'wrap' : 'nowrap'],
           },
           style,
         ]}
-        className={cn(className)}
-        {...props}
+        {...webProps(className)}
       >
         {children}
       </View>
@@ -158,36 +151,21 @@ export interface GridProps {
   style?: any;
 }
 
-export const Grid = React.forwardRef<HTMLDivElement, GridProps>(
-  (
-    { children, columns = 3, gap = 'md', responsive = true, className, style, ...props },
-    ref
-  ) => {
-    // For React Native, we use a flat list approach
-    // Web version would use CSS Grid
-    const columnWidth = `calc(100% / ${columns})`;
+export const Grid = React.forwardRef<View, GridProps>(
+  ({ children, columns = 3, gap = 'md', responsive = true, className, style }, ref) => {
+    // React Native lays out rows with flexWrap.
+    const columnWidth = responsive ? `${100 / columns}%` : `${100 / columns}%`;
 
     return (
       <View
         ref={ref}
-        style={[
-          {
-            flexDirection: 'row',
-            flexWrap: 'wrap',
-            gap: gapStyles[gap],
-          },
-          style,
-        ]}
-        className={cn(className)}
-        {...props}
+        style={[{ flexDirection: 'row', flexWrap: 'wrap', gap: gapStyles[gap] }, style]}
+        {...webProps(className)}
       >
         {React.Children.map(children, (child) => {
           if (React.isValidElement(child)) {
-            return React.cloneElement(child, {
-              style: [
-                { flex: `0 0 ${columnWidth}`, maxWidth: columnWidth },
-                child.props.style,
-              ],
+            return React.cloneElement(child as React.ReactElement<{ style?: any }>, {
+              style: [{ width: columnWidth }, (child as React.ReactElement<{ style?: any }>).props.style],
             });
           }
           return child;
@@ -208,15 +186,19 @@ export interface SectionProps {
   style?: any;
 }
 
-export const Section = React.forwardRef<HTMLDivElement, SectionProps>(
-  (
-    { children, title, subtitle, action, className, style, ...props },
-    ref
-  ) => {
+export const Section = React.forwardRef<View, SectionProps>(
+  ({ children, title, subtitle, action, className, style }, ref) => {
     return (
-      <View ref={ref} style={[{ paddingVertical: 24 }, style]} className={cn(className)} {...props}>
+      <View ref={ref} style={[{ paddingVertical: 24 }, style]} {...webProps(className)}>
         {(title || subtitle || action) && (
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 20 }}>
+          <View
+            style={{
+              flexDirection: 'row',
+              justifyContent: 'space-between',
+              alignItems: 'flex-end',
+              marginBottom: 20,
+            }}
+          >
             <View>
               {title && (
                 <Text style={{ fontFamily: 'PlayfairDisplay_700Bold', fontSize: 26, color: '#1A1A18', fontWeight: '600' }}>
@@ -249,24 +231,22 @@ export interface PageShellProps {
   style?: any;
 }
 
-export const PageShell = React.forwardRef<HTMLDivElement, PageShellProps>(
-  (
-    { children, header, footer, sidebar, className, style, ...props },
-    ref
-  ) => {
+export const PageShell = React.forwardRef<View, PageShellProps>(
+  ({ children, header, footer, sidebar, className, style }, ref) => {
     return (
-      <SafeAreaView ref={ref} style={[{ flex: 1, backgroundColor: '#F7F6F2' }, style]} className={cn(className)} {...props}>
+      <SafeAreaView ref={ref as any} style={[{ flex: 1, backgroundColor: '#F7F6F2' }, style]} {...webProps(className)}>
         {header && <View style={{ paddingHorizontal: 16, paddingTop: 8 }}>{header}</View>}
         <View style={{ flex: 1 }}>
-          {sidebar && (
+          {sidebar ? (
             <View style={{ flexDirection: 'row' }}>
               <View style={{ width: 280, borderRightWidth: 1, borderRightColor: '#E0DED8', padding: 16 }}>
                 {sidebar}
               </View>
               <View style={{ flex: 1, padding: 16 }}>{children}</View>
             </View>
+          ) : (
+            <View style={{ padding: 16 }}>{children}</View>
           )}
-          {!sidebar && <View style={{ padding: 16 }}>{children}</View>}
         </View>
         {footer && <View style={{ padding: 16, borderTopWidth: 1, borderTopColor: '#E0DED8' }}>{footer}</View>}
       </SafeAreaView>
@@ -285,24 +265,23 @@ export interface ScrollViewProps {
   style?: any;
 }
 
-export const ScrollView = React.forwardRef<HTMLDivElement, ScrollViewProps>(
+export const ScrollView = React.forwardRef<View, ScrollViewProps>(
   (
-    { children, horizontal = false, showsScrollIndicator = false, contentContainerStyle, className, style, ...props },
+    { children, horizontal = false, showsScrollIndicator = false, contentContainerStyle, className, style },
     ref
   ) => {
     return (
-      <ScrollView
-        ref={ref}
+      <RNScrollView
+        ref={ref as any}
         horizontal={horizontal}
         showsHorizontalScrollIndicator={showsScrollIndicator}
         showsVerticalScrollIndicator={showsScrollIndicator}
         contentContainerStyle={contentContainerStyle}
         style={[{ flex: 1 }, style]}
-        className={cn(className)}
-        {...props}
+        {...webProps(className)}
       >
         {children}
-      </ScrollView>
+      </RNScrollView>
     );
   }
 );

@@ -4,10 +4,10 @@
  */
 
 import React from 'react';
-import { TextInput, Text, StyleSheet, View } from 'react-native';
-import { cn } from '@nyumba254/design-system';
+import { TextInput, Text, StyleSheet, View, type ViewStyle, type TextStyle } from 'react-native';
+import { webProps } from '../web-props';
 
-export interface InputProps extends React.ComponentPropsWithoutRef<'input'> {
+export interface InputProps {
   label?: string;
   error?: string;
   helperText?: string;
@@ -17,66 +17,61 @@ export interface InputProps extends React.ComponentPropsWithoutRef<'input'> {
   fullWidth?: boolean;
   disabled?: boolean;
   required?: boolean;
+  value?: string;
+  onChangeText?: (text: string) => void;
+  placeholder?: string;
+  /** React Native text change handler. */
+  secureTextEntry?: boolean;
+  /** React Native keyboard types. */
+  keyboardType?: 'default' | 'email-address' | 'numeric' | 'number-pad' | 'phone-pad' | 'decimal-pad';
+  autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
+  placeholderTextColor?: string;
+  /** React Native multiline input. */
+  multiline?: boolean;
+  numberOfLines?: number;
+  editable?: boolean;
+  maxLength?: number;
+  autoComplete?: string;
+  style?: any;
+  className?: string;
+  testID?: string;
 }
 
-const baseStyles = StyleSheet.create({
-  container: {
-    width: '100%',
-    gap: 6,
-  },
-  label: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#1A1A18',
-    fontFamily: 'Inter_600SemiBold',
-  },
-  required: {
-    color: '#C53030',
-    marginLeft: 2,
-  },
-  inputWrapper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: 8,
-    borderWidth: 1.5,
-    backgroundColor: '#FFFFFF',
-    transition: 'all 150ms ease-out',
-  },
-  input: {
-    flex: 1,
-    fontSize: 14,
-    fontFamily: 'Inter_400Regular',
-    color: '#1A1A18',
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-  },
-  inputSm: {
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    fontSize: 13,
-  },
-  inputLg: {
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-    fontSize: 15,
-  },
-  icon: {
-    paddingHorizontal: 12,
-    color: '#6B6A63',
-  },
-  helperText: {
-    fontSize: 12,
-    fontFamily: 'Inter_400Regular',
-  },
-  errorText: {
-    color: '#C53030',
-  },
-  helperTextNormal: {
-    color: '#6B6A63',
-  },
-});
+const containerBase: ViewStyle = {
+  width: '100%',
+  gap: 6,
+};
 
-export const Input = React.forwardRef<HTMLInputElement, InputProps>(
+const labelBase: TextStyle = {
+  fontSize: 13,
+  fontWeight: '600' as const,
+  color: '#1A1A18',
+};
+
+const inputWrapperBase: ViewStyle = {
+  flexDirection: 'row',
+  alignItems: 'center',
+  borderRadius: 8,
+  borderWidth: 1.5,
+  backgroundColor: '#FFFFFF',
+};
+
+const inputSizes: Record<string, ViewStyle & { fontSize: number }> = {
+  sm: { paddingVertical: 8, paddingHorizontal: 12, fontSize: 13 },
+  md: { paddingVertical: 12, paddingHorizontal: 14, fontSize: 14 },
+  lg: { paddingVertical: 14, paddingHorizontal: 16, fontSize: 15 },
+};
+
+const iconBase: ViewStyle = {
+  paddingHorizontal: 12,
+};
+
+const helperBase: TextStyle = {
+  fontSize: 12,
+  fontFamily: 'Inter_400Regular',
+};
+
+export const Input = React.forwardRef<TextInput, InputProps>(
   (
     {
       label,
@@ -88,64 +83,69 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
       fullWidth = true,
       disabled,
       required,
+      value,
+      onChangeText,
+      placeholder,
+      secureTextEntry,
+      keyboardType,
+      autoCapitalize,
+      placeholderTextColor,
+      multiline,
+      numberOfLines,
+      editable,
+      maxLength,
+      autoComplete,
       style,
       className,
-      onChangeText,
-      value,
-      onBlur,
-      onFocus,
-      ...props
+      testID,
     },
     ref
   ) => {
-    const inputSizeStyles = {
-      sm: baseStyles.inputSm,
-      md: baseStyles.input,
-      lg: baseStyles.inputLg,
-    };
-
-    const borderColor = error
-      ? '#C53030'
-      : props.focused
-      ? '#0F6E56'
-      : '#E0DED8';
-
+    const inputSizeStyles = inputSizes[size]!;
+    const borderColor = error ? '#C53030' : '#E0DED8';
     const backgroundColor = disabled ? '#F7F6F2' : '#FFFFFF';
 
     return (
-      <View style={[baseStyles.container, fullWidth && { width: '100%' }, style]}>
-        {label && (
-          <Text style={baseStyles.label}>
+      <View style={[containerBase, fullWidth && { width: '100%' }, style]} {...webProps(className)}>
+        {label ? (
+          <Text style={labelBase}>
             {label}
-            {required && <Text style={baseStyles.required}>*</Text>}
+            {required ? <Text style={{ color: '#C53030', marginLeft: 2 }}>*</Text> : null}
           </Text>
-        )}
-        <View
-          style={[
-            baseStyles.inputWrapper,
-            inputSizeStyles[size],
-            { borderColor, backgroundColor },
-          ]}
-        >
-          {leftIcon && <View style={baseStyles.icon}>{leftIcon}</View>}
+        ) : null}
+        <View style={[inputWrapperBase, inputSizeStyles, { borderColor, backgroundColor }]}>
+          {leftIcon ? <View style={iconBase}>{leftIcon}</View> : null}
           <TextInput
             ref={ref}
-            style={[baseStyles.input, inputSizeStyles[size]]}
+            style={[
+              {
+                flex: 1,
+                fontSize: inputSizeStyles.fontSize,
+                fontFamily: 'Inter_400Regular',
+                color: '#1A1A18',
+                paddingVertical: 12,
+                paddingHorizontal: 0,
+              },
+            ]}
             value={value}
             onChangeText={onChangeText}
-            onBlur={onBlur}
-            onFocus={onFocus}
-            disabled={disabled}
-            editable={!disabled}
-            {...props}
+            placeholder={placeholder}
+            placeholderTextColor={placeholderTextColor}
+            secureTextEntry={secureTextEntry}
+            keyboardType={keyboardType}
+            autoCapitalize={autoCapitalize}
+            multiline={multiline}
+            numberOfLines={numberOfLines}
+            editable={editable ?? !disabled}
+            maxLength={maxLength}
+            autoComplete={autoComplete as any}
+            testID={testID}
           />
-          {rightIcon && <View style={baseStyles.icon}>{rightIcon}</View>}
+          {rightIcon ? <View style={iconBase}>{rightIcon}</View> : null}
         </View>
-        {(error || helperText) && (
-          <Text style={[baseStyles.helperText, error ? baseStyles.errorText : baseStyles.helperTextNormal]}>
-            {error || helperText}
-          </Text>
-        )}
+        {error || helperText ? (
+          <Text style={[helperBase, { color: error ? '#C53030' : '#6B6A63' }]}>{error || helperText}</Text>
+        ) : null}
       </View>
     );
   }

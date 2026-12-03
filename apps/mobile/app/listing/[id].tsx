@@ -1,448 +1,706 @@
 /**
- * Listing Detail Screen
+ * Listing Detail Screen — mirrors the website's /listing page.
  */
 
-import React, { useState } from 'react';
-import { View, Text, Image, ScrollView, StyleSheet, TouchableOpacity, FlatList, Dimensions } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  View,
+  Text,
+  Image,
+  ScrollView,
+  StyleSheet,
+  TouchableOpacity,
+  TextInput,
+  Modal,
+  Dimensions,
+  ActivityIndicator,
+  FlatList,
+  Share,
+} from 'react-native';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useTheme } from '@nyumba254/ui';
-import { Button, Badge, Avatar } from '@nyumba254/ui';
-import { formatPrice, formatRelativeTime } from '@nyumba254/core';
-import { cn } from '@nyumba254/design-system';
+import { Button, Badge, Avatar, Chip, Input, Select } from '@nyumba254/ui';
+import {
+  getListing,
+  getSimilarListings,
+  formatPrice,
+  formatRelativeTime,
+  CATEGORIES,
+  revealSellerContact,
+  submitEnquiry,
+  incrementListingViews,
+  trackPageView,
+  ensureBuyerToken,
+  requestViewing,
+} from '@nyumba254/core';
+import { savedStore, trackRecentViewed, getDeviceSessionId, getBuyerProfile, setBuyerProfile } from '../../lib/storage';
+import { useSession } from '../../lib/session';
+import { useToast } from '../../components/Toast';
+import { HeartIcon, ShareIcon, CalendarIcon, PhoneIcon, WhatsAppIcon, ChatIcon, CloseIcon, MapPinIcon } from '../../components/icons';
 
 const { width } = Dimensions.get('window');
 
-export default function ListingScreen({ route, navigation }: any) {
-  const { theme } = useTheme();
-  const { id } = route.params;
-  const [activeImage, setActiveImage] = useState(0);
-  const [showContact, setShowContact] = useState(false);
+const ROLE_LABELS: Record<string, string> = {
+  buyer: 'Tenant / Buyer',
+  owner: 'Direct from owner',
+  landlord: 'Direct from owner',
+  caretaker: 'Caretaker',
+  agent: 'Agent',
+  company: 'Company',
+  seller: 'Lister',
+};
 
-  // Mock data - in production, fetch from API
-  const listing = {
-    id: id,
-    listing_number: 100001,
-    title: 'Modern 2BR Apartment in Kilimani',
-    area: 'Kilimani',
-    county: 'Nairobi',
-    category: 'apartment',
-    price: 65000,
-    price_frequency: 'month',
-    status: 'active',
-    is_featured: true,
-    description: 'Beautiful modern 2 bedroom apartment in the heart of Kilimani. Features spacious living area, modern kitchen with appliances, en-suite master bedroom, balcony with city views, and secure parking. Close to shopping malls, restaurants, and major roads.',
-    listing_photos: [
-      { url: 'https://nyumba254.com/hero-kenya-apartments.jpg', is_cover: true, position: 0 },
-      { url: 'https://nyumba254.com/hero-photo-3.jpg', position: 1 },
-      { url: 'https://nyumba254.com/hero-photo-4.jpg', position: 2 },
-    ],
-    listing_videos: [],
-    amenities: ['Parking', 'Security', 'Water', 'Internet Ready', 'Balcony', 'Backup Generator'],
-    details: {
-      bedrooms: 2,
-      bathrooms: 2,
-      furnished: 'unfurnished',
-      floor_area: '85 sqm',
-    },
-    profiles: {
-      full_name: 'Jane Mwangi',
-      identity_verified: true,
-      verification_status: 'verified',
-      account_type: 'owner',
-      verified_role: 'owner',
-      page_handle: 'jane-properties',
-    },
-    public_viewing_fee: 0,
-    viewing_fee_status: 'loaded',
-    created_at: new Date().toISOString(),
-    latitude: -1.2921,
-    longitude: 36.8219,
-  };
+const SHORT_ROLE_LABELS: Record<string, string> = {
+  buyer: 'Tenant',
+  owner: 'Owner',
+  landlord: 'Owner',
+  caretaker: 'Caretaker',
+  agent: 'Agent',
+  company: 'Company',
+  seller: 'Lister',
+};
 
-  const photos = listing.listing_photos || [];
-  const coverPhoto = photos.find(p => p.is_cover) || photos[0];
-  const isBoarding = listing.category === 'boarding';
-  const pricePrefix = isBoarding ? 'From ' : '';
-  const freqLabels: Record<string, string> = {
-    month: '/mo',
-    night: '/night',
-    week: '/week',
-    term: '/term',
-    semester: '/semester',
-    once: '',
-  };
-  const formattedPrice = `${pricePrefix}KES ${Number(listing.price || 0).toLocaleString('en-KE')}${freqLabels[listing.price_frequency] ?? ''}`;
+const FREQ_LABELS: Record<string, string> = {
+  month: '/mo',
+  night: '/night',
+  week: '/week',
+  term: '/term',
+  semester: '/semester',
+  once: '',
+};
 
-  const listedByType = listing.profiles?.account_type || '';
-  const currentRole = listing.profiles?.account_type;
-  const roleChanged = !!listedByType && !!currentRole && currentRole !== listedByType;
-  const roleVerified = !!listedByType && !roleChanged && listing.profiles?.verified_role === listedByType;
+const TIME_SLOTS = [
+  { value: 'Morning (8am–11am)', label: 'Morning (8am–11am)' },
+  { value: 'Midday (11am–2pm)', label: 'Midday (11am–2pm)' },
+  { value: 'Afternoon (2pm–5pm)', label: 'Afternoon (2pm–5pm)' },
+  { value: 'Evening (5pm–7pm)', label: 'Evening (5pm–7pm)' },
+];
 
-  const roleLabels: Record<string, string> = {
-    buyer: 'Tenant / Buyer',
-    owner: 'Direct from owner',
-    landlord: 'Direct from owner',
-    caretaker: 'Caretaker',
-    agent: 'Agent',
-    company: 'Company',
-    seller: 'Lister',
-  };
+const QUICK_REPLIES = [
+  'Is it still available?',
+  'Can I view it this week?',
+  'What is the deposit?',
+  'Is the price negotiable?',
+];
 
-  const shortRoleLabels: Record<string, string> = {
-    buyer: 'Tenant',
-    owner: 'Owner',
-    landlord: 'Owner',
-    caretaker: 'Caretaker',
-    agent: 'Agent',
-    company: 'Company',
-    seller: 'Lister',
-  };
+export default function ListingScreen() {
+  const theme = useTheme();
+  const router = useRouter();
+  const params = useLocalSearchParams<{ id?: string }>();
+  const { showToast } = useToast();
+  const { session, isSaved, toggleSaved } = useSession();
 
-  const roleText = listedByType
-    ? `${roleLabels[listedByType] ?? 'Lister'}${roleChanged ? ' (role changed, not verified)' : roleVerified ? ' · identity checked' : ' (not verified)'}`
-    : 'Lister (not verified)';
+  const [listing, setListing] = useState<any | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [photoIndex, setPhotoIndex] = useState(0);
+  const [similar, setSimilar] = useState<any[]>([]);
+  const [contactOpen, setContactOpen] = useState(false);
+  const [viewingOpen, setViewingOpen] = useState(false);
+  const [enquiryOpen, setEnquiryOpen] = useState(false);
+  const [sellerPhone, setSellerPhone] = useState<string | null>(null);
 
-  const identityChecked = listing.profiles?.identity_verified === true || listing.profiles?.verification_status === 'verified';
+  // Enquiry form
+  const [enqName, setEnqName] = useState('');
+  const [enqPhone, setEnqPhone] = useState('');
+  const [enqEmail, setEnqEmail] = useState('');
+  const [enqMessage, setEnqMessage] = useState('');
+  const [enqSubmitting, setEnqSubmitting] = useState(false);
 
-  const feeLoaded = listing.viewing_fee_status !== 'error' && listing.public_viewing_fee != null;
-  const fee = Number(listing.public_viewing_fee) || 0;
+  // Viewing form
+  const [vwDate, setVwDate] = useState('');
+  const [vwTime, setVwTime] = useState(TIME_SLOTS[0]!.value);
+  const [vwNotes, setVwNotes] = useState('');
+  const [vwFeeAck, setVwFeeAck] = useState(false);
+  const [vwSubmitting, setVwSubmitting] = useState(false);
+
+  const load = useCallback(async () => {
+    const id = params.id;
+    if (!id) {
+      setError('Missing listing.');
+      setLoading(false);
+      return;
+    }
+    try {
+      const row = await getListing(id);
+      if (!row) {
+        setError('This listing is no longer available.');
+        setLoading(false);
+        return;
+      }
+      setListing(row);
+      const deviceId = await getDeviceSessionId();
+      void incrementListingViews(row.id);
+      void trackPageView(`/listing?id=${row.listing_number}`, deviceId);
+      void trackRecentViewed(row.id);
+      setSimilar(await getSimilarListings(row.id, 6));
+      setLoading(false);
+    } catch (e: any) {
+      setError(String(e?.message ?? 'Could not load the listing.'));
+      setLoading(false);
+    }
+  }, [params.id]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  useEffect(() => {
+    void getBuyerProfile().then((p) => {
+      setEnqName(p.name);
+      setEnqPhone(p.phone);
+      setEnqEmail(p.email);
+    });
+  }, []);
+
+  const photos: any[] = useMemo(() => {
+    if (!listing) return [];
+    const sorted = [...(listing.listing_photos ?? [])].sort(
+      (a: any, b: any) => (a.position ?? 0) - (b.position ?? 0)
+    );
+    if (listing.listing_videos?.length) {
+      // On mobile the video is shown as its own full-screen media when tapped.
+      return sorted;
+    }
+    return sorted;
+  }, [listing]);
+
+  const categoryLabel = listing?.category
+    ? (CATEGORIES as Record<string, { label: string }>)[listing.category]?.label ?? 'Listing'
+    : 'Listing';
+  const isSavedNow = listing ? isSaved(listing.id) : false;
+  const fee = Number(listing?.public_viewing_fee ?? 0) || 0;
+  const feeLoaded = listing?.viewing_fee_status !== 'error' && listing?.public_viewing_fee != null;
   const viewingFeeText = feeLoaded
     ? fee > 0
       ? `Viewing KES ${fee.toLocaleString('en-KE')}`
       : 'Free viewing'
     : 'Viewing fee: confirm with the lister';
 
-  const categoryLabels: Record<string, string> = {
-    apartment: 'Apartment',
-    house: 'House',
-    boarding: 'Boarding House',
-    airbnb: 'Airbnb / Holiday Rental',
-    commercial: 'Shops & Offices',
+  const listedByType = listing?.listed_by_type ?? listing?.profiles?.account_type ?? '';
+  const roleVerified =
+    !!listedByType && listing?.profiles?.verified_role === listedByType && listedByType === listing?.profiles?.account_type;
+  const identityChecked = listing?.profiles?.identity_verified === true;
+
+  const openChat = async () => {
+    if (!listing) return;
+    const token = await ensureBuyerToken(listing.id, savedStore);
+    const profile = await getBuyerProfile();
+    router.push({
+      pathname: '/inbox/[id]',
+      params: { id: listing.id, token },
+    });
+    void profile;
   };
 
-  const categoryColors: Record<string, { bg: string; text: string; border?: string }> = {
-    apartment: { bg: '#0F6E56', text: '#FFFFFF' },
-    house: { bg: '#085041', text: '#FFFFFF' },
-    boarding: { bg: '#E1F5EE', text: '#085041', border: '#9FE1CB' },
-    airbnb: { bg: '#FFFFFF', text: '#085041', border: '#0F6E56' },
-    commercial: { bg: '#1A1A18', text: '#FFFFFF' },
+  const handleEnquiry = async () => {
+    if (!listing) return;
+    setEnqSubmitting(true);
+    try {
+      const token = await ensureBuyerToken(listing.id, savedStore);
+      await submitEnquiry({
+        listing_id: listing.id,
+        name: enqName.trim(),
+        phone: enqPhone.trim(),
+        email: enqEmail.trim() || undefined,
+        message: enqMessage.trim(),
+        buyer_token: token,
+      });
+      await setBuyerProfile({ name: enqName.trim(), phone: enqPhone.trim(), email: enqEmail.trim() });
+      setEnquiryOpen(false);
+      setEnqMessage('');
+      showToast('Enquiry sent', 'success');
+    } catch (e: any) {
+      showToast(String(e?.message ?? 'Could not send the enquiry'), 'error');
+    } finally {
+      setEnqSubmitting(false);
+    }
   };
 
-  const catColors = categoryColors[listing.category] || categoryColors.apartment;
+  const handleViewing = async () => {
+    if (!listing) return;
+    setVwSubmitting(true);
+    try {
+      const token = await ensureBuyerToken(listing.id, savedStore);
+      await requestViewing({
+        listing_id: listing.id,
+        buyer_token: token,
+        buyer_name: enqName.trim() || 'Buyer',
+        buyer_phone: enqPhone.trim(),
+        requested_date: vwDate,
+        requested_time: vwTime,
+        notes: vwNotes.trim() || undefined,
+        viewing_fee_acknowledged: fee > 0 ? vwFeeAck : true,
+      });
+      await setBuyerProfile({ name: enqName.trim(), phone: enqPhone.trim(), email: enqEmail.trim() });
+      setViewingOpen(false);
+      showToast('Viewing requested', 'success');
+    } catch (e: any) {
+      showToast(String(e?.message ?? 'Could not request the viewing'), 'error');
+    } finally {
+      setVwSubmitting(false);
+    }
+  };
+
+  const revealContact = async (channel: 'call' | 'whatsapp') => {
+    if (!listing) return;
+    const deviceId = await getDeviceSessionId();
+    const { phone, error: revealError } = await revealSellerContact(listing.id, deviceId, channel);
+    if (revealError || !phone) {
+      showToast('Number is not available — use chat instead', 'info');
+      return;
+    }
+    setSellerPhone(phone);
+    if (channel === 'whatsapp') {
+      const message = `Hello, I'm interested in your listing "${listing.title}" on Nyumba254.`;
+      router.push(`https://wa.me/${phone.replace('+', '')}?text=${encodeURIComponent(message)}` as any);
+    }
+  };
+
+  const shareListing = async () => {
+    if (!listing) return;
+    try {
+      await Share.share({
+        message: `${listing.title} — KES ${Number(listing.price ?? 0).toLocaleString('en-KE')}${FREQ_LABELS[listing.price_frequency] ?? ''} in ${listing.area}, ${listing.county ?? ''} on Nyumba254\nhttps://nyumba254.com/listing?id=${String(listing.listing_number).padStart(6, '0')}`,
+      });
+    } catch {
+      // user dismissed
+    }
+  };
+
+  if (loading) {
+    return (
+      <View style={[styles.center, { backgroundColor: theme.colors.background }]}>
+        <ActivityIndicator size="large" color={theme.colors.primary} />
+      </View>
+    );
+  }
+
+  if (error || !listing) {
+    return (
+      <View style={[styles.center, { backgroundColor: theme.colors.background }]}>
+        <Text style={{ color: theme.colors.text, fontSize: 16, fontWeight: '600' }}>{error}</Text>
+        <Button title="Back to listings" variant="outline" onPress={() => router.push('/(tabs)/listings')} style={{ marginTop: 16 }} />
+      </View>
+    );
+  }
+
+  const priceLabel = formatPrice(listing.price, listing.price_frequency ?? '', listing.category);
 
   return (
-    <ScrollView style={[styles.container, { backgroundColor: theme.colors.background }]} contentContainerStyle={styles.content}>
-      {/* Gallery */}
-      <View style={styles.gallery}>
-        <Image
-          source={{ uri: coverPhoto?.url }}
-          style={styles.galleryImage}
-          resizeMode="cover"
-        />
+    <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
+      <ScrollView contentContainerStyle={styles.content}>
+        {/* Gallery */}
+        <View style={styles.gallery}>
+          {photos.length > 0 ? (
+            <Image
+              source={{ uri: photos[photoIndex]?.url ?? photos[0]?.url }}
+              style={styles.galleryImage}
+              resizeMode="cover"
+            />
+          ) : (
+            <View style={[styles.galleryImage, styles.galleryPlaceholder]}>
+              <Text style={{ color: theme.colors.mutedForeground }}>No photos</Text>
+            </View>
+          )}
 
-        {/* Category badge */}
-        <View style={styles.categoryBadge}>
-          <Badge
-            variant={listing.category === 'boarding' ? 'outline' : 'default'}
-            size="sm"
-            style={{ backgroundColor: catColors.bg, borderColor: catColors.border }}
-          >
-            <Text style={{ color: catColors.text, fontSize: 10.5, fontWeight: '700', fontFamily: 'Inter_700Bold' }}>
-              {categoryLabels[listing.category] || listing.category}
-            </Text>
-          </Badge>
-        </View>
-
-        {/* Featured badge */}
-        {listing.is_featured && (
-          <View style={styles.featuredBadge}>
-            <Badge variant="warning" size="sm">★ Featured</Badge>
+          <View style={styles.categoryBadge}>
+            <Badge variant="default" size="sm" style={{ backgroundColor: theme.colors.primary }}>
+              <Text style={{ color: '#FFFFFF', fontSize: 10.5, fontWeight: '700' }}>{categoryLabel}</Text>
+            </Badge>
           </View>
-        )}
 
-        {/* Image navigation */}
-        {photos.length > 1 && (
-          <>
-            <TouchableOpacity
-              style={styles.navButton}
-              onPress={() => setActiveImage((prev) => (prev - 1 + photos.length) % photos.length)}
-              activeOpacity={0.8}
-            >
-              <Text style={{ fontSize: 24, color: '#FFFFFF' }}>‹</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.navButton, styles.navButtonRight]}
-              onPress={() => setActiveImage((prev) => (prev + 1) % photos.length)}
-              activeOpacity={0.8}
-            >
-              <Text style={{ fontSize: 24, color: '#FFFFFF' }}>›</Text>
-            </TouchableOpacity>
-          </>
-        )}
-
-        {/* Thumbnail strip */}
-        {photos.length > 1 && (
-          <FlatList
-            data={photos}
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.thumbnailStrip}
-            keyExtractor={(item) => item.url}
-            renderItem={({ item, index }) => (
-              <TouchableOpacity
-                style={[
-                  styles.thumbnail,
-                  index === activeImage && styles.thumbnailActive,
-                ]}
-                onPress={() => setActiveImage(index)}
-              >
-                <Image
-                  source={{ uri: item.url }}
-                  style={styles.thumbnailImage}
-                  resizeMode="cover"
-                />
-              </TouchableOpacity>
-            )}
-          />
-        )}
-
-        {/* Viewing fee badge */}
-        <View style={styles.viewingFeeBadge}>
-          <Badge
-            variant={feeLoaded && fee === 0 ? 'success' : 'default'}
-            size="md"
+          <TouchableOpacity
+            style={styles.heartButton}
+            onPress={() => {
+              void toggleSaved(listing.id).then((saved) =>
+                showToast(saved ? 'Saved to your shortlist' : 'Removed from shortlist', 'success')
+              );
+            }}
           >
-            {viewingFeeText}
-          </Badge>
-        </View>
-      </View>
+            <HeartIcon color={isSavedNow ? theme.colors.destructive : '#1A1A18'} size={20} filled={isSavedNow} />
+          </TouchableOpacity>
 
-      {/* Content */}
-      <View style={styles.details}>
-        {/* Title & Location */}
-        <View style={styles.titleSection}>
+          <TouchableOpacity style={styles.shareButton} onPress={shareListing}>
+            <ShareIcon color="#1A1A18" size={18} />
+          </TouchableOpacity>
+
+          {photos.length > 1 && (
+            <FlatList
+              data={photos}
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={styles.thumbStrip}
+              keyExtractor={(item, i) => `${item.url}-${i}`}
+              renderItem={({ item, index }) => (
+                <TouchableOpacity onPress={() => setPhotoIndex(index)}>
+                  <Image
+                    source={{ uri: item.url }}
+                    style={[styles.thumb, index === photoIndex && { borderColor: theme.colors.primary }]}
+                    resizeMode="cover"
+                  />
+                </TouchableOpacity>
+              )}
+            />
+          )}
+        </View>
+
+        {/* Title block */}
+        <View style={styles.body}>
           <View style={styles.locationRow}>
-            <Text style={styles.locationIcon}>📍</Text>
-            <Text style={styles.locationText}>{listing.area}{listing.county ? `, ${listing.county}` : ''}</Text>
+            <MapPinIcon color={theme.colors.primary} size={16} />
+            <Text style={[styles.locationText, { color: theme.colors.primary }]}>
+              {listing.area}
+              {listing.county ? `, ${listing.county}` : ''}
+            </Text>
           </View>
-          <Text style={styles.title}>{listing.title}</Text>
+          <Text style={[styles.title, { color: theme.colors.text }]}>{listing.title}</Text>
 
-          {/* Lister info */}
-          <View style={styles.listerRow}>
+          {/* Lister */}
+          <TouchableOpacity
+            style={[styles.listerCard, { borderColor: theme.colors.border, backgroundColor: theme.colors.card }]}
+            onPress={() => {
+              const handle = listing.profiles?.page_handle;
+              if (handle) router.push({ pathname: '/storefront/@[handle]', params: { handle } });
+            }}
+            activeOpacity={0.8}
+          >
             <Avatar
-              name={listing.profiles?.full_name || 'Lister'}
-              size="sm"
+              name={listing.profiles?.full_name ?? 'Lister'}
+              src={listing.profiles?.avatar_url ?? undefined}
+              size="md"
               fallbackColor={theme.colors.primary}
             />
-            <View style={styles.listerInfo}>
-              <Text style={styles.listerName}>{listing.profiles?.full_name || 'Lister'}</Text>
-              <Text style={styles.listerRole}>
-                {listedByType ? `${shortRoleLabels[listedByType] ?? 'Lister'}${roleChanged ? ' · unverified' : roleVerified ? ' · verified' : ''}` : 'Lister'}
-                {identityChecked && <Text style={{ color: theme.colors.primary, marginLeft: 4 }}>✓ Verified</Text>}
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.listerName, { color: theme.colors.text }]}>
+                {listing.profiles?.full_name ?? 'Lister'}
+              </Text>
+              <Text style={{ color: theme.colors.mutedForeground, fontSize: 12.5 }}>
+                {listedByType ? SHORT_ROLE_LABELS[listedByType] ?? 'Lister' : 'Lister'}
+                {roleVerified ? ' · verified' : ''}
               </Text>
             </View>
-          </View>
-        </View>
+            {identityChecked && (
+              <Badge variant="success" size="sm">
+                ID verified
+              </Badge>
+            )}
+          </TouchableOpacity>
 
-        {/* Price */}
-        <View style={styles.priceSection}>
-          <Text style={styles.priceLabel}>Monthly rent</Text>
-          <Text style={styles.price}>{formattedPrice}</Text>
-        </View>
-
-        {/* Viewing Fee */}
-        <View style={styles.viewingFeeSection}>
-          <View style={styles.viewingFeeRow}>
-            <View style={[styles.viewingFeeIcon, { backgroundColor: theme.colors.primary + '20' }]}>
-              <Text style={{ fontSize: 20 }}>📅</Text>
-            </View>
-            <View>
-              <Text style={styles.viewingFeeLabel}>Viewing fee</Text>
-              <Text style={[styles.viewingFeeValue, { color: feeLoaded && fee === 0 ? theme.colors.success : theme.colors.text }]}>
-                {viewingFeeText}
-              </Text>
-            </View>
+          {/* Price + fee */}
+          <View style={styles.priceRow}>
+            <Text style={[styles.price, { color: theme.colors.primary }]}>{priceLabel}</Text>
           </View>
-          <Text style={styles.viewingFeeNote}>
+          <View style={styles.feeRow}>
+            <CalendarIcon color={theme.colors.mutedForeground} size={14} />
+            <Text style={{ color: feeLoaded && fee === 0 ? theme.colors.success : theme.colors.mutedForeground, fontSize: 13, fontWeight: '600' }}>
+              {viewingFeeText}
+            </Text>
+          </View>
+          <Text style={{ color: theme.colors.mutedForeground, fontSize: 12 }}>
             You pay the viewing fee directly to the lister at the property. Nyumba254 does not collect viewing fees.
           </Text>
-        </View>
 
-        {/* Description */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Description</Text>
-          <Text style={styles.description}>{listing.description}</Text>
-        </View>
-
-        {/* Details */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Property Details</Text>
-          <View style={styles.detailsGrid}>
-            <DetailItem label="Bedrooms" value={listing.details?.bedrooms ?? '—'} />
-            <DetailItem label="Bathrooms" value={listing.details?.bathrooms ?? '—'} />
-            <DetailItem label="Furnished" value={listing.details?.furnished ?? '—'} />
-            <DetailItem label="Floor Area" value={listing.details?.floor_area ?? '—'} />
+          <View style={styles.metaRow}>
+            <Text style={{ color: theme.colors.mutedForeground, fontSize: 12.5 }}>
+              Posted {formatRelativeTime(listing.created_at ?? new Date().toISOString())} · Ref #{String(listing.listing_number).padStart(6, '0')}
+            </Text>
           </View>
-        </View>
 
-        {/* Amenities */}
-        {listing.amenities && listing.amenities.length > 0 && (
+          {/* Actions */}
+          <View style={styles.actions}>
+            <Button title="Message lister" onPress={openChat} fullWidth />
+            <View style={styles.actionRow}>
+              <Button title="Request viewing" variant="outline" onPress={() => setViewingOpen(true)} style={{ flex: 1 }} />
+              <Button title="Send enquiry" variant="outline" onPress={() => setEnquiryOpen(true)} style={{ flex: 1 }} />
+            </View>
+            <View style={styles.actionRow}>
+              <Button
+                title="Call"
+                variant="outline"
+                onPress={() => revealContact('call')}
+                style={{ flex: 1 }}
+                leftIcon={<PhoneIcon color={theme.colors.primary} size={16} />}
+              />
+              <Button
+                title="WhatsApp"
+                variant="outline"
+                onPress={() => revealContact('whatsapp')}
+                style={{ flex: 1 }}
+                leftIcon={<WhatsAppIcon color={theme.colors.primary} size={16} />}
+              />
+            </View>
+            {sellerPhone && (
+              <Text style={{ color: theme.colors.success, fontSize: 13, fontWeight: '600' }}>
+                Lister's number: {sellerPhone}
+              </Text>
+            )}
+          </View>
+
+          {/* Description */}
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Amenities</Text>
-            <View style={styles.amenitiesGrid}>
-              {listing.amenities.map((amenity) => (
-                <View key={amenity} style={styles.amenityChip}>
-                  <Text style={styles.amenityText}>{amenity}</Text>
-                </View>
-              ))}
+            <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>Description</Text>
+            <Text style={[styles.description, { color: theme.colors.textSecondary }]}>{listing.description}</Text>
+          </View>
+
+          {/* Details */}
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>Property details</Text>
+            <View style={styles.detailsGrid}>
+              {listing.details?.bedrooms != null && <DetailItem label="Bedrooms" value={String(listing.details.bedrooms)} />}
+              {listing.details?.bathrooms != null && <DetailItem label="Bathrooms" value={String(listing.details.bathrooms)} />}
+              {listing.details?.floor_area && <DetailItem label="Floor area" value={String(listing.details.floor_area)} />}
+              {listing.details?.furnished && <DetailItem label="Furnished" value={String(listing.details.furnished)} />}
             </View>
           </View>
-        )}
 
-        {/* Actions */}
-        <View style={styles.actions}>
-          <Button onPress={() => setShowContact(true)} size="lg" fullWidth>
-            Message Lister
-          </Button>
-          <Button variant="outline" size="lg" fullWidth onPress={() => navigation.navigate('ViewingRequest', { listingId: id })}>
-            Request Viewing
-          </Button>
-          <Button variant="ghost" size="lg" fullWidth>
-            Save
-          </Button>
+          {/* Amenities */}
+          <AmenitySection listing={listing} />
+
+          {/* Similar */}
+          {similar.length > 0 && (
+            <View style={styles.section}>
+              <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>Similar listings</Text>
+              {similar.map((item) => (
+                <TouchableOpacity
+                  key={item.id}
+                  style={[styles.similarCard, { borderColor: theme.colors.border }]}
+                  onPress={() => router.push({ pathname: '/listing/[id]', params: { id: item.id } })}
+                >
+                  {item.listing_photos?.[0]?.url ? (
+                    <Image source={{ uri: item.listing_photos[0].url }} style={styles.similarImage} resizeMode="cover" />
+                  ) : null}
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ color: theme.colors.text, fontWeight: '600' }} numberOfLines={1}>
+                      {item.title}
+                    </Text>
+                    <Text style={{ color: theme.colors.primary, fontWeight: '700', marginTop: 2 }}>
+                      {formatPrice(item.price, item.price_frequency ?? '', item.category)}
+                    </Text>
+                    <Text style={{ color: theme.colors.mutedForeground, fontSize: 12 }}>{item.area}</Text>
+                  </View>
+                </TouchableOpacity>
+              ))}
+            </View>
+          )}
         </View>
+      </ScrollView>
 
-        {/* Share */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Share this listing</Text>
-          <View style={styles.shareButtons}>
-            <Button variant="outline" size="md" className="flex-1">
-              WhatsApp
-            </Button>
-            <Button variant="outline" size="md" className="flex-1">
-              Copy Link
-            </Button>
+      {/* Viewing modal */}
+      <Modal visible={viewingOpen} animationType="slide" transparent onRequestClose={() => setViewingOpen(false)}>
+        <View style={[styles.modalBackdrop, { backgroundColor: theme.colors.overlay }]}>
+          <View style={[styles.modal, { backgroundColor: theme.colors.card }]}>
+            <View style={styles.modalHeader}>
+              <Text style={[styles.modalTitle, { color: theme.colors.text }]}>Request a viewing</Text>
+              <TouchableOpacity onPress={() => setViewingOpen(false)}>
+                <CloseIcon color={theme.colors.mutedForeground} size={20} />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView style={{ maxHeight: 420 }} contentContainerStyle={{ gap: 12 }}>
+              <Input
+                label="Preferred date"
+                value={vwDate}
+                onChangeText={setVwDate}
+                placeholder="YYYY-MM-DD"
+                helperText="The lister will confirm the exact time."
+              />
+              <Text style={[styles.fieldLabel, { color: theme.colors.mutedForeground }]}>Time slot</Text>
+              <Select options={TIME_SLOTS} value={vwTime} onChange={setVwTime} />
+              <Input label="Notes (optional)" value={vwNotes} onChangeText={setVwNotes} placeholder="Anything the lister should know" />
+
+              {fee > 0 && (
+                <TouchableOpacity style={styles.feeAckRow} onPress={() => setVwFeeAck((v) => !v)}>
+                  <View
+                    style={[
+                      styles.checkbox,
+                      { borderColor: vwFeeAck ? theme.colors.primary : theme.colors.border, backgroundColor: vwFeeAck ? theme.colors.primary : 'transparent' },
+                    ]}
+                  >
+                    {vwFeeAck && <Text style={{ color: '#fff', fontSize: 12 }}>✓</Text>}
+                  </View>
+                  <Text style={{ color: theme.colors.text, flex: 1, fontSize: 13 }}>
+                    I understand the viewing fee is KES {fee.toLocaleString('en-KE')}, paid to the lister at the property.
+                  </Text>
+                </TouchableOpacity>
+              )}
+
+              <Button
+                title={vwSubmitting ? 'Sending...' : 'Request viewing'}
+                loading={vwSubmitting}
+                disabled={!vwDate || (fee > 0 && !vwFeeAck)}
+                onPress={handleViewing}
+              />
+            </ScrollView>
           </View>
         </View>
-      </View>
-    </ScrollView>
+      </Modal>
+
+      {/* Enquiry modal */}
+      <Modal visible={enquiryOpen} animationType="slide" transparent onRequestClose={() => setEnquiryOpen(false)}>
+        <View style={[styles.modalBackdrop, { backgroundColor: theme.colors.overlay }]}>
+          <View style={[styles.modal, { backgroundColor: theme.colors.card }]}>
+            <View style={styles.modalHeader}>
+              <Text style={[styles.modalTitle, { color: theme.colors.text }]}>Send an enquiry</Text>
+              <TouchableOpacity onPress={() => setEnquiryOpen(false)}>
+                <CloseIcon color={theme.colors.mutedForeground} size={20} />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView style={{ maxHeight: 420 }} contentContainerStyle={{ gap: 12 }}>
+              <Input label="Your name" value={enqName} onChangeText={setEnqName} />
+              <Input label="Phone" value={enqPhone} onChangeText={setEnqPhone} placeholder="07XX XXX XXX" keyboardType="phone-pad" />
+              <Input label="Email (optional)" value={enqEmail} onChangeText={setEnqEmail} keyboardType="email-address" autoCapitalize="none" />
+              <View style={styles.chipWrap}>
+                {QUICK_REPLIES.map((q) => (
+                  <Chip key={q} label={q} size="sm" onPress={() => setEnqMessage((m) => (m ? `${m} ${q}` : q))} />
+                ))}
+              </View>
+              <Input label="Message" value={enqMessage} onChangeText={setEnqMessage} placeholder="I am interested in this property..." />
+              <Button
+                title={enqSubmitting ? 'Sending...' : 'Send enquiry'}
+                loading={enqSubmitting}
+                disabled={!enqName.trim() || !enqPhone.trim() || !enqMessage.trim()}
+                onPress={handleEnquiry}
+              />
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+    </View>
   );
 }
 
 function DetailItem({ label, value }: { label: string; value: string }) {
-  const { theme } = useTheme();
+  const theme = useTheme();
   return (
-    <View style={styles.detailItem}>
-      <Text style={[styles.detailLabel, { color: theme.colors.mutedForeground }]}>{label}</Text>
-      <Text style={[styles.detailValue, { color: theme.colors.text }]}>{value}</Text>
+    <View style={[styles.detailItem, { borderColor: theme.colors.border }]}>
+      <Text style={{ color: theme.colors.mutedForeground, fontSize: 12 }}>{label}</Text>
+      <Text style={{ color: theme.colors.text, fontSize: 15, fontWeight: '600' }}>{value}</Text>
+    </View>
+  );
+}
+
+function AmenitySection({ listing }: { listing: any }) {
+  const theme = useTheme();
+  const keys: Array<[string, string]> = [
+    ['has_water', 'Water supply'],
+    ['has_electricity', 'Electricity'],
+    ['has_security', 'Security'],
+    ['has_solar', 'Solar power'],
+    ['has_wifi', 'WiFi'],
+    ['has_parking', 'Parking'],
+    ['has_balcony', 'Balcony'],
+    ['has_gym', 'Gym'],
+    ['has_pool', 'Swimming pool'],
+    ['has_backup_power', 'Backup power'],
+  ];
+  const active = keys.filter(([k]) => listing[k]).map(([, label]) => label);
+  if (!active.length) return null;
+  return (
+    <View style={styles.section}>
+      <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>Amenities</Text>
+      <View style={styles.chipWrap}>
+        {active.map((label) => (
+          <Chip key={label} label={label} size="sm" />
+        ))}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { paddingBottom: 100 },
+  content: { paddingBottom: 60 },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },
   gallery: {
     width: '100%',
     aspectRatio: 4 / 3,
-    backgroundColor: theme.colors.muted,
+    backgroundColor: '#F7F6F2',
     position: 'relative',
   },
-  galleryImage: {
-    width: '100%',
-    height: '100%',
-  },
-  categoryBadge: {
-    position: 'absolute',
-    bottom: 12,
-    left: 12,
-    zIndex: 2,
-  },
-  featuredBadge: {
+  galleryImage: { width: '100%', height: '100%' },
+  galleryPlaceholder: { justifyContent: 'center', alignItems: 'center' },
+  categoryBadge: { position: 'absolute', bottom: 12, left: 12 },
+  heartButton: {
     position: 'absolute',
     top: 12,
-    left: 12,
-    zIndex: 2,
-  },
-  navButton: {
-    position: 'absolute',
-    top: '50%',
-    left: 12,
-    marginTop: -24,
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: 'rgba(255,255,255,0.9)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    zIndex: 2,
-  },
-  navButtonRight: {
-    left: 'auto',
     right: 12,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255,255,255,0.92)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  thumbnailStrip: {
+  shareButton: {
     position: 'absolute',
-    bottom: 12,
-    left: 0,
-    right: 0,
-    paddingHorizontal: 12,
-    flexDirection: 'row',
-    gap: 8,
-    zIndex: 2,
+    top: 12,
+    right: 60,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255,255,255,0.92)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  thumbnail: {
-    width: 64,
+  thumbStrip: { position: 'absolute', bottom: 12, left: 0, right: 0, paddingHorizontal: 12 },
+  thumb: {
+    width: 56,
     height: 40,
     borderRadius: 8,
-    overflow: 'hidden',
+    marginRight: 8,
     borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.5)',
+    borderColor: 'rgba(255,255,255,0.6)',
   },
-  thumbnailActive: {
-    borderColor: theme.colors.primary,
+  body: { padding: 16, gap: 10 },
+  locationRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  locationText: { fontSize: 13, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
+  title: { fontFamily: 'PlayfairDisplay_700Bold', fontSize: 22, fontWeight: '700' },
+  listerCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderWidth: 1,
+    borderRadius: 14,
+    padding: 12,
+    marginTop: 4,
   },
-  thumbnailImage: {
-    width: '100%',
-    height: '100%',
+  listerName: { fontSize: 15, fontWeight: '700' },
+  priceRow: { flexDirection: 'row', alignItems: 'baseline', marginTop: 6 },
+  price: { fontFamily: 'PlayfairDisplay_700Bold', fontSize: 26, fontWeight: '700' },
+  feeRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  metaRow: { marginTop: 4 },
+  actions: { gap: 10, marginTop: 8 },
+  actionRow: { flexDirection: 'row', gap: 10 },
+  section: { marginTop: 24, gap: 10 },
+  sectionTitle: { fontFamily: 'PlayfairDisplay_700Bold', fontSize: 19, fontWeight: '600' },
+  description: { fontSize: 14.5, lineHeight: 23 },
+  detailsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  detailItem: {
+    flex: 1,
+    minWidth: '45%',
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 12,
+    gap: 2,
   },
-  viewingFeeBadge: {
-    position: 'absolute',
-    bottom: 12,
-    right: 12,
-    zIndex: 2,
+  chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  similarCard: { flexDirection: 'row', gap: 12, borderWidth: 1, borderRadius: 14, padding: 10, alignItems: 'center' },
+  similarImage: { width: 72, height: 56, borderRadius: 8 },
+  modalBackdrop: { flex: 1, justifyContent: 'flex-end' },
+  modal: { borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, gap: 14 },
+  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  modalTitle: { fontSize: 18, fontWeight: '700' },
+  fieldLabel: { fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.8 },
+  feeAckRow: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
+  checkbox: {
+    width: 22,
+    height: 22,
+    borderRadius: 6,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 1,
   },
-  details: { padding: 16 },
-  titleSection: { marginBottom: 16 },
-  locationRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 },
-  locationIcon: { fontSize: 14 },
-  locationText: { fontSize: 14, color: '#6B6A63', fontWeight: '600' },
-  title: { fontFamily: 'PlayfairDisplay_700Bold', fontSize: 24, fontWeight: '700', marginBottom: 12 },
-  listerRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#E0DED8' },
-  listerInfo: { flex: 1 },
-  listerName: { fontSize: 16, fontWeight: '600' },
-  listerRole: { fontSize: 13, color: '#6B6A63', marginTop: 2 },
-  priceSection: { marginBottom: 16, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: '#E0DED8' },
-  priceLabel: { fontSize: 14, color: '#6B6A63', marginBottom: 4 },
-  price: { fontFamily: 'PlayfairDisplay_700Bold', fontSize: 28, fontWeight: '700', color: '#085041' },
-  viewingFeeSection: { marginBottom: 24, padding: 16, borderRadius: 12, borderWidth: 1, borderColor: '#E0DED8', backgroundColor: '#F7F6F2' },
-  viewingFeeRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  viewingFeeIcon: { width: 40, height: 40, borderRadius: 10, justifyContent: 'center', alignItems: 'center' },
-  viewingFeeLabel: { fontSize: 13, color: '#6B6A63', marginBottom: 2 },
-  viewingFeeValue: { fontSize: 16, fontWeight: '600' },
-  viewingFeeNote: { fontSize: 12, color: '#6B6A63', marginTop: 8 },
-  section: { marginBottom: 24 },
-  sectionTitle: { fontFamily: 'PlayfairDisplay_700Bold', fontSize: 20, fontWeight: '600', marginBottom: 12 },
-  description: { fontSize: 15, lineHeight: 24, color: '#4A4A46' },
-  detailsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
-  amenitiesGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  amenityChip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 20, borderWidth: 1, borderColor: '#E0DED8', backgroundColor: '#FFFFFF' },
-  amenityText: { fontSize: 13, color: '#4A4A46' },
-  actions: { flexDirection: 'column', gap: 12, marginBottom: 24 },
-  shareButtons: { flexDirection: 'row', gap: 12 },
-  detailItem: { flex: 1, minWidth: '45%' },
-  detailLabel: { fontSize: 12, marginBottom: 4 },
-  detailValue: { fontSize: 16, fontWeight: '600' },
 });
-
-// Need to import useTheme
-import { useTheme } from '@nyumba254/ui';

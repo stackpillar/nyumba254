@@ -34,6 +34,21 @@ const baseStyles = StyleSheet.create({
     width: '100%',
     gap: 6,
   },
+  modalCenter: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24,
+  },
+  dropdownFixed: {
+    position: 'relative',
+    top: 'auto',
+    left: 'auto',
+    right: 'auto',
+    marginTop: 0,
+    width: '100%',
+    maxWidth: 420,
+  },
   label: {
     fontSize: 13,
     fontWeight: '600',
@@ -89,7 +104,7 @@ const baseStyles = StyleSheet.create({
   divider: { height: 1, backgroundColor: '#E0DED8', marginHorizontal: 14 },
 });
 
-export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
+export const Select = React.forwardRef<View, SelectProps>(
   (
     {
       label,
@@ -124,7 +139,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
           </Text>
         )}
         <TouchableOpacity
-          ref={ref}
+          ref={ref as any}
           onPress={() => !disabled && setIsOpen(!isOpen)}
           disabled={disabled}
           activeOpacity={0.9}
@@ -157,7 +172,8 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
               style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.3)' }}
               activeOpacity={1}
             >
-              <View style={baseStyles.dropdown}>
+              <View style={baseStyles.modalCenter}>
+                <View style={[baseStyles.dropdown, baseStyles.dropdownFixed]}>
                 <ScrollView>
                   {options.map((option, index) => (
                     <TouchableOpacity
@@ -183,6 +199,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
                     </TouchableOpacity>
                   ))}
                 </ScrollView>
+              </View>
               </View>
             </TouchableOpacity>
           </Modal>

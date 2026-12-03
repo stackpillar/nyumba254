@@ -117,6 +117,25 @@ export function enrichListing(listing: ListingWithRelations): EnrichedListing {
   };
 }
 
+/**
+ * Hydrate public viewing fees for listings (mirrors the website, which
+ * never relies on a listings column for fees — fees are fetched via the
+ * `get_public_viewing_fees` RPC).
+ */
+async function hydrateViewingFees(listings: any[]): Promise<any[]> {
+  if (!listings.length) return listings;
+  try {
+    const fees = await getPublicViewingFees(listings.map((l) => l.id));
+    return listings.map((l) => ({
+      ...l,
+      public_viewing_fee: fees.has(l.id) ? fees.get(l.id)! : null,
+      viewing_fee_status: fees.has(l.id) ? 'loaded' : 'error',
+    }));
+  } catch {
+    return listings;
+  }
+}
+
 export async function searchListings(
   filters: SearchFilters,
   page = 1,
@@ -124,20 +143,64 @@ export async function searchListings(
 ): Promise<PaginatedResponse<EnrichedListing>> {
   const client = getBrowserClient();
 
-  const { data: matches, error } = await (client as any)
+  let query = (client as any)
     .from('listings')
-    .select('id, listing_number, title, area, county, category, price, price_frequency, price_type, status, created_at, listing_photos(*), listing_videos(*)')
-    .eq('status', 'active')
-    .limit(pageSize);
+    .select(LISTING_SELECT)
+    .eq('status', 'active');
+
+  if (filters.category) query = query.eq('category', filters.category);
+  if (filters.freq) query = query.eq('price_frequency', filters.freq);
+  if (filters.county) query = query.eq('county', filters.county);
+  if (filters.areas?.length) query = query.in('area', filters.areas);
+  if (filters.minPrice) query = query.gte('price', Number(filters.minPrice));
+  if (filters.maxPrice) query = query.lte('price', Number(filters.maxPrice));
+  if (filters.beds) {
+    // details is jsonb — compare numerically (details->bedrooms without ->>)
+    if (filters.beds === '4') query = query.gte('details->bedrooms', 4);
+    else query = query.eq('details->bedrooms', Number(filters.beds));
+  }
+  if (filters.amen?.length) {
+    for (const amenity of filters.amen) query = query.eq(amenity, true);
+  }
+  if (filters.listedBy) query = query.eq('listed_by_type', filters.listedBy);
+
+  const q = safeQuery(filters.q || '');
+  if (q) {
+    query = query.or(
+      `title.ilike.%${q}%,area.ilike.%${q}%,county.ilike.%${q}%,address.ilike.%${q}%,description.ilike.%${q}%`
+    );
+  }
+
+  switch (filters.sort) {
+    case 'price_asc':
+      query = query.order('price', { ascending: true });
+      break;
+    case 'price_desc':
+      query = query.order('price', { ascending: false });
+      break;
+    case 'oldest':
+      query = query.order('created_at', { ascending: true });
+      break;
+    default:
+      query = query.order('created_at', { ascending: false });
+  }
+
+  const from = (page - 1) * pageSize;
+  query = query.range(from, from + pageSize - 1);
+
+  const { data: matches, error } = await query;
 
   if (error) throw new Error(`Search failed: ${error.message}`);
 
+  const rows = await hydrateViewingFees(matches ?? []);
+  const count = rows.length;
+
   return {
-    rows: (matches ?? []).map(enrichListing),
-    total: matches?.length ?? 0,
+    rows: rows.map(enrichListing),
+    total: count,
     page,
     pageSize,
-    hasMore: false,
+    hasMore: count === pageSize,
   };
 }
 
@@ -154,6 +217,86 @@ export async function getLatestListings(limit = 8): Promise<EnrichedListing[]> {
   if (error) throw new Error(`Failed to load latest listings: ${error.message}`);
 
   return ((data ?? []) as ListingWithRelations[]).map(enrichListing);
+}
+
+/**
+ * Canonical public search — mirrors the website's listings page, which
+ * searches through the `search_public_listing_ids` RPC and then fetches
+ * the page rows by id.
+ */
+export async function searchPublicListings(
+  filters: SearchFilters,
+  page = 1,
+  pageSize = 12
+): Promise<PaginatedResponse<EnrichedListing>> {
+  const client = getBrowserClient();
+
+  const { data, error } = await (client as any).rpc('search_public_listing_ids', {
+    p_category: filters.category || null,
+    p_frequency: filters.freq || null,
+    p_county: filters.county || null,
+    p_areas: filters.areas?.length ? filters.areas : null,
+    p_min_price: filters.minPrice ? Number(filters.minPrice) : null,
+    p_max_price: filters.maxPrice ? Number(filters.maxPrice) : null,
+    p_bedrooms: filters.beds ? Number(filters.beds) : null,
+    p_furnished: filters.furn || null,
+    p_amenities: filters.amen?.length ? filters.amen : null,
+    p_search: safeQuery(filters.q || '') || null,
+    p_include_occupied: !!filters.occ,
+    p_lister_filter: filters.listedBy || null,
+    p_viewing_fee_filter: filters.viewingFee || null,
+    p_sort: filters.sort || null,
+    p_map_ids: null,
+    p_offset: (page - 1) * pageSize,
+    p_limit: pageSize,
+  });
+
+  if (error) throw new Error(`Search failed: ${error.message}`);
+
+  const hits = (data ?? []) as Array<{ listing_id: string; total_count?: number }>;
+  const ids = hits.map((h) => h.listing_id);
+  const total = Number(hits[0]?.total_count ?? hits.length);
+
+  if (!ids.length) {
+    return { rows: [], total: 0, page, pageSize, hasMore: false };
+  }
+
+  const { data: rows, error: rowsError } = await (client as any)
+    .from('listings')
+    .select(LISTING_SELECT)
+    .in('id', ids);
+
+  if (rowsError) throw new Error(`Search failed: ${rowsError.message}`);
+
+  const byId = new Map(((rows ?? []) as any[]).map((l) => [l.id, l]));
+  const ordered = ids.map((id) => byId.get(id)).filter(Boolean) as ListingWithRelations[];
+  const hydrated = await hydrateViewingFees(ordered);
+
+  return {
+    rows: hydrated.map(enrichListing),
+    total,
+    page,
+    pageSize,
+    hasMore: page * pageSize < total,
+  };
+}
+
+/** Fetch listings by id (order preserved), used by saved/recently-viewed lists. */
+export async function getListingsByIds(ids: string[]): Promise<EnrichedListing[]> {
+  if (!ids.length) return [];
+  const client = getBrowserClient();
+  const { data, error } = await (client as any)
+    .from('listings')
+    .select(LISTING_SELECT)
+    .in('id', ids);
+
+  if (error) throw new Error(`Failed to load listings: ${error.message}`);
+
+  const byId = new Map(((data ?? []) as ListingWithRelations[]).map((l) => [l.id, l]));
+  const hydrated = await hydrateViewingFees(
+    ids.map((id) => byId.get(id)).filter(Boolean) as ListingWithRelations[]
+  );
+  return hydrated.map(enrichListing);
 }
 
 export async function getFeaturedListings(limit = 12): Promise<EnrichedListing[]> {

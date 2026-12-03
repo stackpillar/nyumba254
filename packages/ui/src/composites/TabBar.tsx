@@ -6,6 +6,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Pressable } from 'react-native';
 import { cn } from '@nyumba254/design-system';
+import { webProps } from '../web-props';
 
 export interface TabBarItem {
   name: string;
@@ -98,13 +99,13 @@ const baseStyles = StyleSheet.create({
   },
 });
 
-export const TabBar = React.forwardRef<HTMLDivElement, TabBarProps>(
+export const TabBar = React.forwardRef<View, TabBarProps>(
   (
     { items, activeTab, onTabPress, className, style },
     ref
   ) => {
     return (
-      <View ref={ref} style={[baseStyles.tabBar, style]} className={cn(className)}>
+      <View ref={ref} style={[baseStyles.tabBar, style]} {...webProps(className)}>
         {items.map((item, index) => (
           <TouchableOpacity
             key={item.name}

@@ -52,11 +52,7 @@
     },
     "plugins": [
       "expo-router",
-      "expo-secure-store",
       "expo-font",
-      "expo-image",
-      "expo-video",
-      "expo-localization",
       [
         "expo-image-picker",
         {
@@ -78,10 +74,11 @@
           "android": {
             "minSdkVersion": 24,
             "enableMinifyInReleaseBuilds": true,
+            "enableProguardInReleaseBuilds": true,
             "enableShrinkResourcesInReleaseBuilds": true
           },
           "ios": {
-            "deploymentTarget": "15.0"
+            "deploymentTarget": "15.1"
           }
         }
       ],

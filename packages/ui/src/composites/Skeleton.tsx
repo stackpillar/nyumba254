@@ -6,6 +6,7 @@
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import { cn } from '@nyumba254/design-system';
+import { webProps } from '../web-props';
 
 export interface SkeletonProps {
   variant?: 'text' | 'circular' | 'rectangular' | 'card' | 'listing';
@@ -71,7 +72,7 @@ const shimmerKeyframes = {
   '100%': { backgroundPosition: '-200% 0' },
 };
 
-export const Skeleton = React.forwardRef<HTMLDivElement, SkeletonProps>(
+export const Skeleton = React.forwardRef<View, SkeletonProps>(
   (
     {
       variant = 'rectangular',
@@ -126,7 +127,7 @@ export const Skeleton = React.forwardRef<HTMLDivElement, SkeletonProps>(
 
     if (variant === 'card') {
       return (
-        <View ref={ref} style={[{ width, height }, style]} className={cn(className)}>
+        <View ref={ref} style={[{ width, height }, style]} {...webProps(className)}>
           <View style={[baseStyles.cardImage, { ...shimmerStyle, width: '100%' }]} />
           <View style={baseStyles.cardContent}>
             <View style={[baseStyles.textLine, { ...shimmerStyle, width: '60%' }]} />
@@ -139,7 +140,7 @@ export const Skeleton = React.forwardRef<HTMLDivElement, SkeletonProps>(
 
     if (variant === 'listing') {
       return (
-        <View ref={ref} style={[{ width, height }, style]} className={cn(className)}>
+        <View ref={ref} style={[{ width, height }, style]} {...webProps(className)}>
           <View style={[baseStyles.listingImage, { ...shimmerStyle, width: '100%' }]} />
           <View style={baseStyles.listingContent}>
             <View style={[baseStyles.listingTitle, { ...shimmerStyle }]} />
@@ -158,7 +159,7 @@ export const Skeleton = React.forwardRef<HTMLDivElement, SkeletonProps>(
           { width, height },
           style,
         ]}
-        className={cn(className)}
+        {...webProps(className)}
       />
     );
   }

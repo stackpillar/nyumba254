@@ -6,6 +6,7 @@
 import React from 'react';
 import { View, Text, Image, StyleSheet, Pressable, TouchableOpacity } from 'react-native';
 import { cn } from '@nyumba254/design-system';
+import { webProps } from '../web-props';
 
 export interface CategoryCardProps {
   category: 'apartment' | 'house' | 'boarding' | 'airbnb' | 'commercial';
@@ -26,6 +27,8 @@ const categoryStyles: Record<string, { bg: string; iconBg: string; iconColor: st
   airbnb: { bg: '#FFFFFF', iconBg: '#E1F5EE', iconColor: '#085041', textColor: '#085041', descColor: '#4A4A46', borderColor: '#0F6E56' },
   commercial: { bg: '#1A1A18', iconBg: 'rgba(255,255,255,0.12)', iconColor: '#FFFFFF', textColor: '#FFFFFF', descColor: 'rgba(255,255,255,0.78)' },
 };
+
+const DEFAULT_CATEGORY_STYLE = categoryStyles['apartment']!;
 
 const categoryIcons: Record<string, React.ReactNode> = {
   apartment: (
@@ -99,7 +102,6 @@ const baseStyles = StyleSheet.create({
   titlePill: {
     fontSize: 13.5,
     marginBottom: 0,
-    whiteSpace: 'nowrap',
   },
   description: {
     fontSize: 13,
@@ -117,7 +119,10 @@ const baseStyles = StyleSheet.create({
   },
   overlay: {
     position: 'absolute',
-    inset: 0,
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
   },
   radialGradient: {
     position: 'absolute',
@@ -125,12 +130,12 @@ const baseStyles = StyleSheet.create({
     right: '15%',
     width: '70%',
     height: '70%',
-    borderRadius: '50%',
+    borderRadius: 999,
     opacity: 0.1,
   },
 });
 
-export const CategoryCard = React.forwardRef<HTMLDivElement, CategoryCardProps>(
+export const CategoryCard = React.forwardRef<TouchableOpacity, CategoryCardProps>(
   (
     {
       category,
@@ -145,11 +150,11 @@ export const CategoryCard = React.forwardRef<HTMLDivElement, CategoryCardProps>(
     },
     ref
   ) => {
-    const styles = categoryStyles[category];
+    const styles = categoryStyles[category] ?? DEFAULT_CATEGORY_STYLE;
     const isPill = variant === 'pill';
 
     return (
-      <Pressable
+      <TouchableOpacity
         ref={ref}
         onPress={onPress}
         activeOpacity={0.9}
@@ -159,7 +164,7 @@ export const CategoryCard = React.forwardRef<HTMLDivElement, CategoryCardProps>(
           { backgroundColor: styles.bg, borderColor: styles.borderColor },
           style,
         ]}
-        className={cn(className)}
+        {...webProps(className)}
         accessibilityRole="button"
       >
         {!isPill && (
@@ -188,7 +193,7 @@ export const CategoryCard = React.forwardRef<HTMLDivElement, CategoryCardProps>(
             {count !== undefined && <Text style={[baseStyles.countPill, { color: styles.descColor }]}>{count}</Text>}
           </>
         )}
-      </Pressable>
+      </TouchableOpacity>
     );
   }
 );
